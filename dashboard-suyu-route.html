@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수유역 상권 동선별 점포 대시보드 | 광개토부동산</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+.viz-root{
+  color-scheme:light;
+  --bg:#f6f6f4; --surface-1:#ffffff; --border:#e4e4e0; --grid:#ececea;
+  --text-primary:#191919; --text-secondary:#666666; --text-muted:#8a8a8a;
+  --route-1:#257de0; --route-2:#f47230; --shared:#666666;
+  --cat-food:#6a4ce2; --cat-life:#008a17; --cat-retail:#ee7fac;
+  --cat-leisure:#f2a600; --cat-realty:#00b894; --cat-edu:#ec4647;
+  --accent-soft:#eef4fd;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --bg:#111111; --surface-1:#191919; --border:#2e2e2e; --grid:#262626;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --text-muted:#7a7a7a;
+    --route-1:#338ced; --route-2:#e76624; --shared:#9c9c9c;
+    --cat-food:#9887ef; --cat-life:#0aac23; --cat-retail:#e24d8b;
+    --cat-leisure:#d28e05; --cat-realty:#00a888; --cat-edu:#eb6263;
+    --accent-soft:#1c2a3d;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 20px 48px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--text-secondary);font-weight:600}
+h1{font-size:26px;margin:4px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--text-secondary);margin:0}
+.brand{text-align:right;font-size:12px;color:var(--text-secondary)}
+.brand b{display:block;font-size:14px;color:var(--text-primary)}
+
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--surface-1);
+  border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:16px;position:sticky;top:0;z-index:500}
+.fgroup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.flabel{font-size:12px;color:var(--text-secondary);margin-right:2px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button,.chip{font:inherit;font-size:13px;background:transparent;color:var(--text-primary);border:0;padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed="true"]{background:var(--text-primary);color:var(--surface-1)}
+.chip{border:1px solid var(--border);border-radius:999px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="false"]{opacity:.45}
+.chip i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.reset{margin-left:auto;font:inherit;font-size:12px;color:var(--text-secondary);background:none;border:0;cursor:pointer;text-decoration:underline}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .k{font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:6px}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:14px;font-weight:500;color:var(--text-secondary);margin-left:2px}
+.kpi .d{font-size:12px;color:var(--text-secondary);margin-top:2px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;min-width:0}
+.card h2{font-size:16px;margin:0 0 2px;letter-spacing:-.01em}
+.card .desc{font-size:12px;color:var(--text-secondary);margin:0 0 12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.stack-col{display:flex;flex-direction:column;gap:16px}
+
+svg text{fill:var(--text-primary);font-family:inherit}
+svg .muted{fill:var(--text-secondary)}
+.bar{cursor:pointer;transition:opacity .15s}
+.dim .bar:not(.on){opacity:.25}
+.rowhit{fill:transparent;cursor:pointer}
+.rowhit:hover{fill:var(--accent-soft)}
+.rowsel{fill:var(--accent-soft)}
+
+#map{height:420px;border-radius:10px;border:1px solid var(--border);background:var(--grid)}
+.mapnote{font-size:12px;color:var(--text-secondary);margin-top:8px}
+
+.tablebar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.tablebar input{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-1);color:var(--text-primary);min-width:220px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;background:var(--accent-soft);padding:3px 10px;border-radius:999px}
+.tag button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0}
+.tscroll{max-height:440px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface-1);font-size:12px;color:var(--text-secondary);font-weight:600;cursor:pointer;user-select:none}
+td.num{font-variant-numeric:tabular-nums}
+.rb{display:inline-flex;gap:4px}
+.rb em{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid currentColor}
+.count{font-size:12px;color:var(--text-secondary)}
+
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);
+  box-shadow:0 6px 20px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12px;z-index:1000;opacity:0;transition:opacity .1s;max-width:260px}
+#tip b{font-size:13px}
+#tip .tr{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#tip .tr span{display:inline-flex;align-items:center;gap:6px}
+footer{font-size:12px;color:var(--text-secondary);margin-top:20px;line-height:1.7}
+.leaflet-container{font-family:inherit}
+
+@media (max-width:900px){
+  .grid2{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  h1{font-size:22px}
+  .brand{text-align:left}
+  .filters{position:static}
+}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+<a href="index.html" style="display:inline-block;font-size:13px;font-weight:600;color:var(--text-primary);text-decoration:none;border:1px solid var(--border);background:var(--surface-1);border-radius:999px;padding:5px 12px;margin-bottom:14px">← 광개토부동산 홈</a>
+
+<header class="top">
+  <div>
+    <div class="eyebrow">상권 분석 · 서울 강북구 수유3동 (수유역 일대)</div>
+    <h1>동선별 점포 현황 대시보드</h1>
+    <p class="sub">주요 보행 동선 2개 구간에 입점한 점포의 업종 구성을 비교합니다.</p>
+  </div>
+  <div class="brand"><b>광개토부동산</b>상가 · 점포 중개 상담 010-8940-2714</div>
+</header>
+
+<div class="filters" role="group" aria-label="필터">
+  <div class="fgroup">
+    <span class="flabel">동선</span>
+    <div class="seg" id="routeSeg">
+      <button data-r="all" aria-pressed="true">전체</button>
+      <button data-r="동선1" aria-pressed="false">동선1</button>
+      <button data-r="동선2" aria-pressed="false">동선2</button>
+    </div>
+  </div>
+  <div class="fgroup" id="catChips"><span class="flabel">대분류</span></div>
+  <button class="reset" id="resetBtn">필터 초기화</button>
+</div>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="grid2">
+  <div class="card">
+    <h2>동선별 업종(중분류) 비교</h2>
+    <p class="desc">가운데 업종명을 기준으로 왼쪽은 동선1, 오른쪽은 동선2의 점포 수입니다. 막대나 업종명을 누르면 아래 점포 목록이 해당 업종으로 걸러집니다.</p>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--route-1)"></i>동선1</span>
+      <span><i class="sw" style="background:var(--route-2)"></i>동선2</span>
+    </div>
+    <div id="butterfly"></div>
+  </div>
+  <div class="stack-col">
+    <div class="card">
+      <h2>동선별 대분류 구성비</h2>
+      <p class="desc">각 동선 점포를 100%로 놓고 대분류 비중을 나눴습니다.</p>
+      <div class="legend" id="catLegend"></div>
+      <div id="stack"></div>
+    </div>
+    <div class="card">
+      <h2>층별 점포 분포</h2>
+      <p class="desc">층 정보가 없는 점포는 ‘미상’으로 묶었습니다.</p>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--route-1)"></i>동선1</span>
+        <span><i class="sw" style="background:var(--route-2)"></i>동선2</span>
+      </div>
+      <div id="floors"></div>
+    </div>
+  </div>
+</section>
+
+<section class="card" style="margin-bottom:16px">
+  <h2>점포 위치</h2>
+  <p class="desc">점을 누르면 상호와 업종이 보입니다. 두 동선에 모두 포함된 점포는 회색으로 표시했습니다.</p>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--route-1);border-radius:50%"></i>동선1</span>
+    <span><i class="sw" style="background:var(--route-2);border-radius:50%"></i>동선2</span>
+    <span><i class="sw" style="background:var(--shared);border-radius:50%"></i>두 동선 공통</span>
+  </div>
+  <div id="map"></div>
+  <div class="mapnote" id="mapnote"></div>
+</section>
+
+<section class="card">
+  <div class="tablebar">
+    <div>
+      <h2 style="margin:0">점포 목록</h2>
+      <span class="count" id="tcount"></span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span id="subTag"></span>
+      <input id="q" type="search" placeholder="상호명·업종·주소 검색">
+    </div>
+  </div>
+  <div class="tscroll">
+    <table>
+      <thead><tr>
+        <th data-k="n">상호명</th><th data-k="r">동선</th><th data-k="a">대분류</th><th data-k="b">중분류</th>
+        <th data-k="c">소분류</th><th data-k="fo">층</th><th data-k="addr">도로명주소</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  자료: 상가(상권)정보 점포 데이터(업종 분류·주소·좌표 포함)를 동선 구간 레이어로 나눈 결과 · 총 135건(동선 간 중복 포함).<br>
+  두 동선에 걸친 점포는 각 동선에 한 번씩 집계됩니다. 업종 분류는 원자료 기준이며 실제 영업 현황과 다를 수 있습니다.
+</footer>
+
+</div>
+<div id="tip"></div>
+</div>
+
+<script>
+const DATA = [{"id": "25351915", "n": "행복이발관", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "남성미용실", "f": "2층", "addr": "서울특별시 강북구 한천로139길 10", "bld": "일심빌딩", "x": 127.026085, "y": 37.639789, "both": false}, {"id": "20088639", "n": "수유숯불바베큐", "r": "동선1", "a": "음식", "b": "양식", "c": "바베큐전문", "f": "1층", "addr": "서울특별시 강북구 노해로 39", "bld": "", "x": 127.022513, "y": 37.639129, "both": false}, {"id": "20016211", "n": "신천지조개구이", "r": "동선1", "a": "음식", "b": "일식/수산물", "c": "조개구이전문", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 22", "bld": "", "x": 127.024637, "y": 37.638714, "both": false}, {"id": "22350220", "n": "삼익사", "r": "동선2", "a": "소매", "b": "사무/문구/컴퓨터", "c": "인장/도장", "f": "1층", "addr": "서울특별시 강북구 한천로139길 13", "bld": "", "x": 127.026145, "y": 37.639492, "both": false}, {"id": "23370656", "n": "빽다방", "r": "동선1", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 48", "bld": "", "x": 127.02326, "y": 37.639189, "both": false}, {"id": "24953730", "n": "월드당구장", "r": "동선1", "a": "관광/여가/오락", "b": "PC/오락/당구/볼링등", "c": "당구장", "f": "3층", "addr": "서울특별시 강북구 노해로 42", "bld": "", "x": 127.02292, "y": 37.639186, "both": false}, {"id": "21796073", "n": "터보노래방", "r": "동선1", "a": "관광/여가/오락", "b": "무도/유흥/가무", "c": "노래방", "f": "3층", "addr": "서울특별시 강북구 도봉로87길 7", "bld": "", "x": 127.025029, "y": 37.638176, "both": false}, {"id": "23962912", "n": "궁노래연습장", "r": "동선1", "a": "관광/여가/오락", "b": "무도/유흥/가무", "c": "노래방", "f": "4층", "addr": "서울특별시 강북구 도봉로87길 46", "bld": "", "x": 127.023418, "y": 37.639226, "both": false}, {"id": "24395607", "n": "현", "r": "동선2", "a": "관광/여가/오락", "b": "PC/오락/당구/볼링등", "c": "당구장", "f": "3층", "addr": "서울특별시 강북구 한천로139길 29", "bld": "", "x": 127.025552, "y": 37.638938, "both": false}, {"id": "20013578", "n": "피자마루수유점", "r": "동선1", "a": "음식", "b": "패스트푸드", "c": "피자전문", "f": "1층", "addr": "서울특별시 강북구 노해로 37", "bld": "", "x": 127.022493, "y": 37.63893, "both": false}, {"id": "23326867", "n": "소소한일상의별난", "r": "동선2", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "1층", "addr": "서울특별시 강북구 도봉로83길 20", "bld": "", "x": 127.023687, "y": 37.637715, "both": false}, {"id": "24418335", "n": "라이브노래연습장", "r": "동선1", "a": "관광/여가/오락", "b": "무도/유흥/가무", "c": "노래방", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 11", "bld": "", "x": 127.024846, "y": 37.638337, "both": true}, {"id": "24418335", "n": "라이브노래연습장", "r": "동선2", "a": "관광/여가/오락", "b": "무도/유흥/가무", "c": "노래방", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 11", "bld": "", "x": 127.024846, "y": 37.638337, "both": true}, {"id": "20698160", "n": "수유삼겹살", "r": "동선2", "a": "음식", "b": "한식", "c": "갈비/삼겹살", "f": "1층", "addr": "서울특별시 강북구 한천로139길 35", "bld": "", "x": 127.025328, "y": 37.638728, "both": false}, {"id": "20655706", "n": "전통만두", "r": "동선2", "a": "음식", "b": "분식", "c": "국수/만두/칼국수", "f": "1층", "addr": "서울특별시 강북구 도봉로83길 20", "bld": "", "x": 127.023687, "y": 37.637715, "both": false}, {"id": "24660689", "n": "강북슈퍼", "r": "동선1", "a": "소매", "b": "종합소매점", "c": "수퍼마켓", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 38", "bld": "", "x": 127.023827, "y": 37.639185, "both": false}, {"id": "21787478", "n": "등대노래방", "r": "동선1", "a": "관광/여가/오락", "b": "무도/유흥/가무", "c": "노래방", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 9", "bld": "", "x": 127.024938, "y": 37.63823, "both": false}, {"id": "21787126", "n": "광성사", "r": "동선2", "a": "소매", "b": "사무/문구/컴퓨터", "c": "인장/도장", "f": "1층", "addr": "서울특별시 강북구 한천로139길 11", "bld": "", "x": 127.026224, "y": 37.639556, "both": false}, {"id": "26400177", "n": "주막", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 32-4", "bld": "", "x": 127.024247, "y": 37.639125, "both": false}, {"id": "26226351", "n": "서른즈음에", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "빠/카페/스탠드빠", "f": "3층", "addr": "서울특별시 강북구 한천로139길 41", "bld": "", "x": 127.025126, "y": 37.638565, "both": false}, {"id": "26169356", "n": "박미용실", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "여성미용실", "f": "1층", "addr": "서울특별시 강북구 도봉로83길 20", "bld": "", "x": 127.023687, "y": 37.637715, "both": false}, {"id": "26440155", "n": "커플노래주점", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "기타일반유흥주점", "f": "1층", "addr": "서울특별시 강북구 한천로139길 39", "bld": "", "x": 127.025205, "y": 37.638628, "both": false}, {"id": "26124735", "n": "라쿤세븐바", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "2층", "addr": "서울특별시 강북구 한천로139길 35", "bld": "", "x": 127.025328, "y": 37.638728, "both": false}, {"id": "26061694", "n": "끌리지", "r": "동선1", "a": "소매", "b": "의복의류", "c": "일반의류", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 6", "bld": "", "x": 127.025334, "y": 37.638323, "both": false}, {"id": "23287485", "n": "맥주먹는네로", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 24", "bld": "", "x": 127.024557, "y": 37.638767, "both": false}, {"id": "24990717", "n": "챔피온노래연습장", "r": "동선2", "a": "관광/여가/오락", "b": "무도/유흥/가무", "c": "노래방", "f": "1층", "addr": "서울특별시 강북구 한천로139길 10", "bld": "일심빌딩", "x": 127.026085, "y": 37.639789, "both": false}, {"id": "26072226", "n": "노래노래뱅크", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "룸살롱/단란주점", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 40", "bld": "", "x": 127.023668, "y": 37.639174, "both": false}, {"id": "25191150", "n": "신스케어", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "발/네일케어", "f": "3층", "addr": "서울특별시 강북구 노해로8길 2", "bld": "광덕빌딩", "x": 127.023122, "y": 37.637638, "both": false}, {"id": "22980557", "n": "부르힐에스테틱", "r": "동선1", "a": "생활서비스", "b": "이/미용/건강", "c": "비만/피부관리", "f": "5층", "addr": "서울특별시 강북구 도봉로87길 6", "bld": "", "x": 127.025334, "y": 37.638323, "both": false}, {"id": "20482145", "n": "자모크커피", "r": "동선2", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 노해로 23", "bld": "한성빌딩", "x": 127.022611, "y": 37.637724, "both": false}, {"id": "25060557", "n": "락휴노래연습장", "r": "동선1", "a": "관광/여가/오락", "b": "무도/유흥/가무", "c": "노래방", "f": "3층", "addr": "서울특별시 강북구 도봉로87길 30", "bld": "", "x": 127.024271, "y": 37.639008, "both": false}, {"id": "20451599", "n": "REALCOFFEE", "r": "동선2", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 도봉로83길 20", "bld": "", "x": 127.023687, "y": 37.637715, "both": false}, {"id": "24359135", "n": "아름사", "r": "동선1", "a": "소매", "b": "시계/귀금속소매", "c": "시계/귀금속", "f": "1층", "addr": "서울특별시 강북구 노해로 37", "bld": "", "x": 127.022493, "y": 37.63893, "both": false}, {"id": "20085151", "n": "백암순대", "r": "동선2", "a": "음식", "b": "별식/퓨전요리", "c": "순대전문점", "f": "1층", "addr": "서울특별시 강북구 한천로139길 17", "bld": "", "x": 127.026113, "y": 37.639366, "both": false}, {"id": "26032692", "n": "곱창의전설", "r": "동선1", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 48", "bld": "", "x": 127.02326, "y": 37.639189, "both": false}, {"id": "26352000", "n": "유메초밥", "r": "동선1", "a": "음식", "b": "일식/수산물", "c": "음식점-초밥전문", "f": "1층", "addr": "서울특별시 강북구 노해로 39", "bld": "", "x": 127.022513, "y": 37.639129, "both": false}, {"id": "26322343", "n": "오감도", "r": "동선1", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 27", "bld": "", "x": 127.02416, "y": 37.638809, "both": false}, {"id": "26280013", "n": "올리브영", "r": "동선1", "a": "소매", "b": "화장품소매", "c": "화장품판매점", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 8", "bld": "", "x": 127.025174, "y": 37.638385, "both": false}, {"id": "23208522", "n": "화적단", "r": "동선2", "a": "음식", "b": "양식", "c": "정통양식/경양식", "f": "1층", "addr": "서울특별시 강북구 노해로8길 34", "bld": "", "x": 127.024551, "y": 37.638353, "both": false}, {"id": "20253580", "n": "죠스떡볶이수유역점", "r": "동선1", "a": "음식", "b": "분식", "c": "떡볶이전문", "f": "1층", "addr": "서울특별시 강북구 노해로8길 33", "bld": "", "x": 127.024503, "y": 37.638577, "both": true}, {"id": "20253580", "n": "죠스떡볶이수유역점", "r": "동선2", "a": "음식", "b": "분식", "c": "떡볶이전문", "f": "1층", "addr": "서울특별시 강북구 노해로8길 33", "bld": "", "x": 127.024503, "y": 37.638577, "both": true}, {"id": "20395511", "n": "S", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 23", "bld": "", "x": 127.024343, "y": 37.638684, "both": false}, {"id": "20779657", "n": "군선생", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 41", "bld": "", "x": 127.02367, "y": 37.639012, "both": false}, {"id": "20389610", "n": "세븐일레븐", "r": "동선1", "a": "소매", "b": "종합소매점", "c": "편의점", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 3", "bld": "덕인빌딩", "x": 127.025155, "y": 37.638078, "both": false}, {"id": "24506656", "n": "데어", "r": "동선1", "a": "소매", "b": "의복의류", "c": "일반의류", "f": "1층", "addr": "서울특별시 강북구 노해로8길 33", "bld": "", "x": 127.024503, "y": 37.638577, "both": true}, {"id": "24506656", "n": "데어", "r": "동선2", "a": "소매", "b": "의복의류", "c": "일반의류", "f": "1층", "addr": "서울특별시 강북구 노해로8길 33", "bld": "", "x": 127.024503, "y": 37.638577, "both": true}, {"id": "20014756", "n": "재영호프", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 40", "bld": "", "x": 127.023668, "y": 37.639174, "both": false}, {"id": "22931784", "n": "손톱물들이기", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "발/네일케어", "f": "1층", "addr": "서울특별시 강북구 한천로139길 9", "bld": "", "x": 127.026302, "y": 37.639629, "both": false}, {"id": "23283053", "n": "온다", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 38", "bld": "", "x": 127.023827, "y": 37.639185, "both": false}, {"id": "28372517", "n": "보고플레이[PC방]", "r": "동선1", "a": "관광/여가/오락", "b": "PC/오락/당구/볼링등", "c": "인터넷PC방", "f": "2층", "addr": "서울특별시 강북구 노해로 37", "bld": "", "x": 127.022493, "y": 37.63893, "both": false}, {"id": "26382840", "n": "정스시", "r": "동선2", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "2층", "addr": "서울특별시 강북구 한천로 1039", "bld": "", "x": 127.02632, "y": 37.639989, "both": false}, {"id": "27785669", "n": "강북구청어린이집", "r": "동선2", "a": "학문/교육", "b": "유아교육", "c": "어린이집", "f": "1층", "addr": "서울특별시 강북구 도봉로89길 13", "bld": "강북구청", "x": 127.025436, "y": 37.63918, "both": false}, {"id": "24198877", "n": "CU", "r": "동선2", "a": "소매", "b": "종합소매점", "c": "편의점", "f": "1층", "addr": "서울특별시 강북구 노해로 23", "bld": "한성빌딩", "x": 127.022611, "y": 37.637724, "both": false}, {"id": "25704497", "n": "한라부동산", "r": "동선1", "a": "부동산", "b": "부동산중개", "c": "부동산중개", "f": "1층", "addr": "서울특별시 강북구 노해로 42", "bld": "", "x": 127.02292, "y": 37.639186, "both": false}, {"id": "25639392", "n": "부동산랜드", "r": "동선1", "a": "부동산", "b": "부동산중개", "c": "부동산중개", "f": "1층", "addr": "서울특별시 강북구 노해로 37", "bld": "", "x": 127.022493, "y": 37.63893, "both": false}, {"id": "20691824", "n": "두리맛감자탕수유역점", "r": "동선2", "a": "음식", "b": "한식", "c": "해장국/감자탕", "f": "1층", "addr": "서울특별시 강북구 한천로139길 35", "bld": "", "x": 127.025328, "y": 37.638728, "both": false}, {"id": "22171576", "n": "투아이스안경", "r": "동선1", "a": "소매", "b": "사진/광학/정밀기기소매", "c": "안경원", "f": "1층", "addr": "서울특별시 강북구 노해로 39", "bld": "", "x": 127.022513, "y": 37.639129, "both": false}, {"id": "21893698", "n": "파리바게뜨", "r": "동선1", "a": "음식", "b": "제과제빵떡케익", "c": "제과점", "f": "", "addr": "서울특별시 강북구 도봉로 337", "bld": "", "x": 127.025247, "y": 37.638016, "both": false}, {"id": "28504793", "n": "낙지일번지2호점", "r": "동선2", "a": "음식", "b": "일식/수산물", "c": "낙지/오징어", "f": "1층", "addr": "서울특별시 강북구 도봉로89길 10", "bld": "", "x": 127.026058, "y": 37.639248, "both": false}, {"id": "11785841", "n": "대지극장", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 15", "bld": "", "x": 127.024663, "y": 37.638453, "both": true}, {"id": "11785841", "n": "대지극장", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 15", "bld": "", "x": 127.024663, "y": 37.638453, "both": true}, {"id": "11782388", "n": "애교머리", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "여성미용실", "f": "3층", "addr": "서울특별시 강북구 한천로 1039", "bld": "", "x": 127.02632, "y": 37.639989, "both": false}, {"id": "11804462", "n": "역전우동0410", "r": "동선1", "a": "음식", "b": "분식", "c": "우동전문점", "f": "", "addr": "서울특별시 강북구 도봉로87길 13", "bld": "", "x": 127.024766, "y": 37.63839, "both": true}, {"id": "11804462", "n": "역전우동0410", "r": "동선2", "a": "음식", "b": "분식", "c": "우동전문점", "f": "", "addr": "서울특별시 강북구 도봉로87길 13", "bld": "", "x": 127.024766, "y": 37.63839, "both": true}, {"id": "11862980", "n": "조개본가", "r": "동선1", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 43", "bld": "", "x": 127.023456, "y": 37.638956, "both": false}, {"id": "11907586", "n": "삼구포차", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 30", "bld": "", "x": 127.024271, "y": 37.639008, "both": false}, {"id": "11910045", "n": "뷰앤네일", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "발/네일케어", "f": "1층", "addr": "서울특별시 강북구 한천로139길 25", "bld": "", "x": 127.025708, "y": 37.639101, "both": false}, {"id": "11981988", "n": "아삼륙구잠실포차", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "4층", "addr": "서울특별시 강북구 도봉로87길 6", "bld": "", "x": 127.025334, "y": 37.638323, "both": false}, {"id": "11966080", "n": "크리스피크림도넛", "r": "동선1", "a": "음식", "b": "패스트푸드", "c": "도너츠전문", "f": "", "addr": "서울특별시 강북구 도봉로 339", "bld": "", "x": 127.02547, "y": 37.638243, "both": false}, {"id": "12000983", "n": "마리웨일마카롱수유점", "r": "동선2", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 한천로139길 17", "bld": "", "x": 127.026113, "y": 37.639366, "both": false}, {"id": "12128784", "n": "언니포차", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "1층", "addr": "서울특별시 강북구 노해로 37", "bld": "", "x": 127.022493, "y": 37.63893, "both": false}, {"id": "12128785", "n": "게코2노래타운", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "룸살롱/단란주점", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 6", "bld": "", "x": 127.025334, "y": 37.638323, "both": false}, {"id": "12118922", "n": "맘스터치", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "", "addr": "서울특별시 강북구 도봉로87길 7", "bld": "", "x": 127.025029, "y": 37.638176, "both": false}, {"id": "12102339", "n": "콩툰", "r": "동선2", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "1층", "addr": "서울특별시 강북구 노해로8길 28", "bld": "프리마베라빌딩", "x": 127.024337, "y": 37.638279, "both": false}, {"id": "12108829", "n": "참피언돼지", "r": "동선2", "a": "음식", "b": "한식", "c": "갈비/삼겹살", "f": "1층", "addr": "서울특별시 강북구 노해로8길 28", "bld": "프리마베라빌딩", "x": 127.024337, "y": 37.638279, "both": false}, {"id": "12516668", "n": "석관동떡볶이수유점", "r": "동선1", "a": "음식", "b": "분식", "c": "떡볶이전문", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 14", "bld": "", "x": 127.024968, "y": 37.638509, "both": true}, {"id": "12516668", "n": "석관동떡볶이수유점", "r": "동선2", "a": "음식", "b": "분식", "c": "떡볶이전문", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 14", "bld": "", "x": 127.024968, "y": 37.638509, "both": true}, {"id": "12516966", "n": "김도훈스시", "r": "동선1", "a": "음식", "b": "일식/수산물", "c": "음식점-초밥전문", "f": "", "addr": "서울특별시 강북구 노해로 42", "bld": "", "x": 127.02292, "y": 37.639186, "both": false}, {"id": "12543967", "n": "카페차뜨", "r": "동선2", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 한천로139길 13", "bld": "", "x": 127.026145, "y": 37.639492, "both": false}, {"id": "12513367", "n": "다리원풍천장어", "r": "동선2", "a": "음식", "b": "일식/수산물", "c": "민물장어전문", "f": "1층", "addr": "서울특별시 강북구 노해로8길 2", "bld": "광덕빌딩", "x": 127.023122, "y": 37.637638, "both": false}, {"id": "12467242", "n": "북촌손만두", "r": "동선2", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "1층", "addr": "서울특별시 강북구 한천로139길 25", "bld": "", "x": 127.025708, "y": 37.639101, "both": false}, {"id": "12553985", "n": "커피빈", "r": "동선2", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "", "addr": "서울특별시 강북구 한천로139길 25", "bld": "", "x": 127.025708, "y": 37.639101, "both": false}, {"id": "12584335", "n": "족발야시장", "r": "동선1", "a": "음식", "b": "한식", "c": "족발/보쌈전문", "f": "", "addr": "서울특별시 강북구 도봉로87길 33", "bld": "", "x": 127.023966, "y": 37.638906, "both": false}, {"id": "12555422", "n": "아시안퀴진썬", "r": "동선2", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "3층", "addr": "서울특별시 강북구 한천로139길 25", "bld": "", "x": 127.025708, "y": 37.639101, "both": false}, {"id": "12495218", "n": "큐브뮤직타운", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "룸살롱/단란주점", "f": "3층", "addr": "서울특별시 강북구 도봉로87길 13", "bld": "", "x": 127.024766, "y": 37.63839, "both": true}, {"id": "12495218", "n": "큐브뮤직타운", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "룸살롱/단란주점", "f": "3층", "addr": "서울특별시 강북구 도봉로87길 13", "bld": "", "x": 127.024766, "y": 37.63839, "both": true}, {"id": "12521316", "n": "평안도찹쌀순대", "r": "동선2", "a": "음식", "b": "별식/퓨전요리", "c": "순대전문점", "f": "", "addr": "서울특별시 강북구 한천로139길 29", "bld": "", "x": 127.025552, "y": 37.638938, "both": false}, {"id": "12485076", "n": "토리고야", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "3층", "addr": "서울특별시 강북구 노해로8길 33", "bld": "", "x": 127.024503, "y": 37.638577, "both": true}, {"id": "12485076", "n": "토리고야", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "3층", "addr": "서울특별시 강북구 노해로8길 33", "bld": "", "x": 127.024503, "y": 37.638577, "both": true}, {"id": "14159502", "n": "포차삼치리", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "지하", "addr": "서울특별시 강북구 도봉로87길 35", "bld": "", "x": 127.023908, "y": 37.639014, "both": false}, {"id": "14177926", "n": "봉구비어수유역1호점5", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "", "addr": "서울특별시 강북구 노해로8길 13", "bld": "레젼드빌", "x": 127.023581, "y": 37.638011, "both": false}, {"id": "14528283", "n": "큐브", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "4층", "addr": "서울특별시 강북구 도봉로87길 13", "bld": "", "x": 127.024766, "y": 37.63839, "both": true}, {"id": "14528283", "n": "큐브", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "4층", "addr": "서울특별시 강북구 도봉로87길 13", "bld": "", "x": 127.024766, "y": 37.63839, "both": true}, {"id": "15643532", "n": "블랙라인커피", "r": "동선1", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 13", "bld": "", "x": 127.024766, "y": 37.63839, "both": true}, {"id": "15643532", "n": "블랙라인커피", "r": "동선2", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 13", "bld": "", "x": 127.024766, "y": 37.63839, "both": true}, {"id": "15729983", "n": "에이스호프", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "", "addr": "서울특별시 강북구 한천로139길 25", "bld": "", "x": 127.025708, "y": 37.639101, "both": false}, {"id": "15998069", "n": "첸쓰양꼬치", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "꼬치구이전문점", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 39", "bld": "", "x": 127.023806, "y": 37.639022, "both": false}, {"id": "16091290", "n": "브롱스", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "6층", "addr": "서울특별시 강북구 도봉로87길 14", "bld": "", "x": 127.024968, "y": 37.638509, "both": true}, {"id": "16091290", "n": "브롱스", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "6층", "addr": "서울특별시 강북구 도봉로87길 14", "bld": "", "x": 127.024968, "y": 37.638509, "both": true}, {"id": "16072651", "n": "비바네일", "r": "동선1", "a": "생활서비스", "b": "이/미용/건강", "c": "발/네일케어", "f": "2층", "addr": "서울특별시 강북구 노해로 39", "bld": "", "x": 127.022513, "y": 37.639129, "both": false}, {"id": "16089156", "n": "랄라블라", "r": "동선1", "a": "소매", "b": "종합소매점", "c": "시장/종합상가", "f": "", "addr": "서울특별시 강북구 도봉로87길 7", "bld": "", "x": 127.025029, "y": 37.638176, "both": false}, {"id": "16063565", "n": "도리연닭도리탕", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 40", "bld": "", "x": 127.023668, "y": 37.639174, "both": false}, {"id": "16036357", "n": "오층", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "5층", "addr": "서울특별시 강북구 도봉로87길 46", "bld": "", "x": 127.023418, "y": 37.639226, "both": false}, {"id": "15998140", "n": "고고스낵", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "", "addr": "서울특별시 강북구 도봉로87길 15", "bld": "", "x": 127.024663, "y": 37.638453, "both": true}, {"id": "15998140", "n": "고고스낵", "r": "동선2", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "", "addr": "서울특별시 강북구 도봉로87길 15", "bld": "", "x": 127.024663, "y": 37.638453, "both": true}, {"id": "16267405", "n": "이지왁싱", "r": "동선1", "a": "생활서비스", "b": "이/미용/건강", "c": "비만/피부관리", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 31", "bld": "", "x": 127.024057, "y": 37.638889, "both": false}, {"id": "16322446", "n": "미드나잇왁싱", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "비만/피부관리", "f": "", "addr": "서울특별시 강북구 노해로8길 13", "bld": "레젼드빌", "x": 127.023581, "y": 37.638011, "both": false}, {"id": "16381147", "n": "커피에반하다", "r": "동선2", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 한천로139길 10", "bld": "일심빌딩", "x": 127.026085, "y": 37.639789, "both": false}, {"id": "16386884", "n": "핑크브로우&로제아네일", "r": "동선1", "a": "생활서비스", "b": "이/미용/건강", "c": "발/네일케어", "f": "3층", "addr": "서울특별시 강북구 도봉로87길 40", "bld": "", "x": 127.023668, "y": 37.639174, "both": false}, {"id": "16336527", "n": "더예쁨#", "r": "동선1", "a": "생활서비스", "b": "이/미용/건강", "c": "여성미용실", "f": "2층", "addr": "서울특별시 강북구 노해로 39", "bld": "", "x": 127.022513, "y": 37.639129, "both": false}, {"id": "16330508", "n": "미드나잇네일", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "발/네일케어", "f": "", "addr": "서울특별시 강북구 노해로8길 13", "bld": "레젼드빌", "x": 127.023581, "y": 37.638011, "both": false}, {"id": "16500426", "n": "일루전이스케이프", "r": "동선1", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "4층", "addr": "서울특별시 강북구 도봉로87길 7", "bld": "", "x": 127.025029, "y": 37.638176, "both": false}, {"id": "16355913", "n": "J.M뷰티", "r": "동선1", "a": "생활서비스", "b": "이/미용/건강", "c": "비만/피부관리", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 31", "bld": "", "x": 127.024057, "y": 37.638889, "both": false}, {"id": "16393898", "n": "더힐테라피", "r": "동선2", "a": "생활서비스", "b": "이/미용/건강", "c": "비만/피부관리", "f": "", "addr": "서울특별시 강북구 노해로8길 2", "bld": "광덕빌딩", "x": 127.023122, "y": 37.637638, "both": false}, {"id": "16578935", "n": "팔도실비집", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "", "addr": "서울특별시 강북구 노해로8가길 28", "bld": "", "x": 127.023644, "y": 37.639291, "both": false}, {"id": "16582521", "n": "버거앤프라이즈", "r": "동선2", "a": "음식", "b": "패스트푸드", "c": "패스트푸드", "f": "3층", "addr": "서울특별시 강북구 한천로 1039", "bld": "", "x": 127.02632, "y": 37.639989, "both": false}, {"id": "16586507", "n": "달려라삼구포차", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "", "addr": "서울특별시 강북구 도봉로87길 27", "bld": "", "x": 127.02416, "y": 37.638809, "both": false}, {"id": "16592515", "n": "이공족발", "r": "동선1", "a": "음식", "b": "한식", "c": "족발/보쌈전문", "f": "6층", "addr": "서울특별시 강북구 도봉로87길 14", "bld": "", "x": 127.024968, "y": 37.638509, "both": true}, {"id": "16592515", "n": "이공족발", "r": "동선2", "a": "음식", "b": "한식", "c": "족발/보쌈전문", "f": "6층", "addr": "서울특별시 강북구 도봉로87길 14", "bld": "", "x": 127.024968, "y": 37.638509, "both": true}, {"id": "16658366", "n": "포티나인라운지펍", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 9", "bld": "", "x": 127.024938, "y": 37.63823, "both": false}, {"id": "16409231", "n": "벙커포차", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "기타일반유흥주점", "f": "", "addr": "서울특별시 강북구 도봉로87길 30", "bld": "수임빌딩", "x": 127.024271, "y": 37.639008, "both": false}, {"id": "16690010", "n": "미니K코인노래연습장", "r": "동선1", "a": "관광/여가/오락", "b": "무도/유흥/가무", "c": "노래방", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 52", "bld": "계봉빌딩", "x": 127.02309, "y": 37.639196, "both": false}, {"id": "16656412", "n": "스쿨푸드딜리버리", "r": "동선2", "a": "음식", "b": "분식", "c": "라면김밥분식", "f": "1층", "addr": "서울특별시 강북구 노해로8길 1", "bld": "뉴캐슬", "x": 127.023141, "y": 37.63789, "both": false}, {"id": "16568782", "n": "브랜디스트", "r": "동선1", "a": "음식", "b": "패스트푸드", "c": "패스트푸드", "f": "", "addr": "서울특별시 강북구 노해로 38", "bld": "두온오피스텔", "x": 127.023105, "y": 37.638917, "both": false}, {"id": "16773264", "n": "레드바", "r": "동선2", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "", "addr": "서울특별시 강북구 한천로139길 10", "bld": "일심빌딩", "x": 127.026085, "y": 37.639789, "both": false}, {"id": "16595163", "n": "골드부동산", "r": "동선2", "a": "부동산", "b": "부동산중개", "c": "부동산중개", "f": "3층", "addr": "서울특별시 강북구 한천로 1039", "bld": "", "x": 127.02632, "y": 37.639989, "both": false}, {"id": "16678077", "n": "버거앤", "r": "동선2", "a": "음식", "b": "패스트푸드", "c": "패스트푸드", "f": "1층", "addr": "서울특별시 강북구 한천로 1039", "bld": "", "x": 127.02632, "y": 37.639989, "both": false}, {"id": "16751730", "n": "케이엠지엠", "r": "동선1", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "", "addr": "서울특별시 강북구 도봉로87길 46", "bld": "", "x": 127.023418, "y": 37.639226, "both": false}, {"id": "16758522", "n": "인생한방복권점", "r": "동선1", "a": "소매", "b": "기타판매업", "c": "복권판매", "f": "1층", "addr": "서울특별시 강북구 노해로 37", "bld": "", "x": 127.022493, "y": 37.63893, "both": false}, {"id": "16719696", "n": "파도포차", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 32-4", "bld": "", "x": 127.024247, "y": 37.639125, "both": false}, {"id": "16759311", "n": "와플대학", "r": "동선1", "a": "음식", "b": "커피점/카페", "c": "커피전문점/카페/다방", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 34", "bld": "", "x": 127.02402, "y": 37.639132, "both": false}, {"id": "16726193", "n": "치치", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "기타일반유흥주점", "f": "", "addr": "서울특별시 강북구 도봉로87길 6", "bld": "", "x": 127.025334, "y": 37.638323, "both": false}, {"id": "16949040", "n": "AlwaysBeAGame", "r": "동선1", "a": "음식", "b": "한식", "c": "한식/백반/한정식", "f": "", "addr": "서울특별시 강북구 도봉로87길 30", "bld": "수임빌딩", "x": 127.024271, "y": 37.639008, "both": false}, {"id": "16709550", "n": "신서울포차", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "소주방/포장마차", "f": "2층", "addr": "서울특별시 강북구 도봉로87길 43", "bld": "준빌딩", "x": 127.023456, "y": 37.638956, "both": false}, {"id": "16697636", "n": "브이브이바", "r": "동선1", "a": "음식", "b": "유흥주점", "c": "호프/맥주", "f": "1층", "addr": "서울특별시 강북구 도봉로87길 26", "bld": "", "x": 127.024454, "y": 37.638829, "both": false}];
+const ROUTES = ["동선1","동선2"];
+const CATS = ["음식","생활서비스","소매","관광/여가/오락","부동산","학문/교육"];
+const CATVAR = {"음식":"--cat-food","생활서비스":"--cat-life","소매":"--cat-retail","관광/여가/오락":"--cat-leisure","부동산":"--cat-realty","학문/교육":"--cat-edu"};
+const RVAR = {"동선1":"--route-1","동선2":"--route-2"};
+const root = document.querySelector('.viz-root');
+const css = v => getComputedStyle(root).getPropertyValue(v).trim();
+const state = {route:"all", cats:new Set(CATS), sub:null, q:"", sort:{k:"r",dir:1}};
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const floorOrder=f=>f===""?99:f==="지하"?0:parseInt(f);
+DATA.forEach(d=>d.fo=floorOrder(d.f));
+
+/* ---------- tooltip ---------- */
+const tip=document.getElementById('tip');
+function showTip(html,e){tip.innerHTML=html;tip.style.opacity=1;moveTip(e);}
+function moveTip(e){const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;
+  if(x+w>innerWidth-8)x=e.clientX-w-14; if(y+h>innerHeight-8)y=e.clientY-h-14; tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){tip.style.opacity=0;}
+
+/* ---------- filters ---------- */
+const chipWrap=document.getElementById('catChips');
+CATS.forEach(c=>{const b=document.createElement('button');b.className='chip';b.dataset.c=c;b.setAttribute('aria-pressed','true');
+  b.innerHTML=`<i style="background:var(${CATVAR[c]})"></i>${c}`;
+  b.onclick=()=>{ if(state.cats.has(c)){ if(state.cats.size>1) state.cats.delete(c);} else state.cats.add(c);
+    if(state.sub && !state.cats.has(subCat(state.sub))) state.sub=null; render();};
+  chipWrap.appendChild(b);});
+document.querySelectorAll('#routeSeg button').forEach(b=>b.onclick=()=>{state.route=b.dataset.r;render();});
+document.getElementById('resetBtn').onclick=()=>{state.route="all";state.cats=new Set(CATS);state.sub=null;state.q="";document.getElementById('q').value="";render();};
+document.getElementById('q').oninput=e=>{state.q=e.target.value.trim();renderTable();};
+document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;state.sort={k,dir:state.sort.k===k?-state.sort.dir:1};renderTable();});
+const subCat=b=>(DATA.find(d=>d.b===b)||{}).a;
+
+const routesOn=()=>state.route==="all"?ROUTES:[state.route];
+const base=()=>DATA.filter(d=>state.cats.has(d.a));
+const filtered=()=>base().filter(d=>routesOn().includes(d.r));
+
+/* ---------- KPIs ---------- */
+function renderKpis(){
+  const rows=base();
+  const by=r=>rows.filter(d=>d.r===r);
+  const top=arr=>{const m={};arr.forEach(d=>m[d.b]=(m[d.b]||0)+1);const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);return e[0]||["-",0];};
+  const ids={};rows.forEach(d=>{(ids[d.id]=ids[d.id]||new Set()).add(d.r)});
+  const shared=Object.values(ids).filter(s=>s.size>1).length;
+  const uniq=Object.keys(ids).length;
+  const k=[];
+  ROUTES.forEach(r=>{const a=by(r),t=top(a);
+    k.push(`<div class="kpi"><div class="k"><i class="sw" style="background:var(${RVAR[r]})"></i>${r} 점포 수</div>
+      <div class="v">${a.length}<small>개</small></div><div class="d">최다 업종: ${esc(t[0])} ${t[1]}개 (${a.length?Math.round(t[1]/a.length*100):0}%)</div></div>`);});
+  k.push(`<div class="kpi"><div class="k">조사 점포(중복 제외)</div><div class="v">${uniq}<small>개</small></div><div class="d">두 동선 공통 점포 ${shared}개</div></div>`);
+  const f1=rows.filter(d=>d.f==="1층").length, fk=rows.filter(d=>d.f!=="").length;
+  const food=rows.filter(d=>d.a==="음식").length;
+  k.push(`<div class="kpi"><div class="k">음식업 비중(전체)</div><div class="v">${rows.length?Math.round(food/rows.length*100):0}<small>%</small></div><div class="d">층 정보 있는 점포 중 1층 ${fk?Math.round(f1/fk*100):0}%</div></div>`);
+  document.getElementById('kpis').innerHTML=k.join('');
+}
+
+/* ---------- Butterfly (diverging) bar ---------- */
+function renderButterfly(){
+  const host=document.getElementById('butterfly');host.innerHTML='';
+  const rows=base(); const m={};
+  rows.forEach(d=>{const o=m[d.b]=m[d.b]||{b:d.b,a:d.a,"동선1":0,"동선2":0};o[d.r]++;});
+  let list=Object.values(m).sort((x,y)=>(y["동선1"]+y["동선2"])-(x["동선1"]+x["동선2"])||x.b.localeCompare(y.b));
+  const W=Math.max(host.clientWidth,320), rowH=26, top=22, labelW=Math.min(150,Math.max(108,W*0.34)); const narrow=W<480;
+  const H=top+list.length*rowH+8; const half=(W-labelW)/2;
+  const max=Math.max(1,...list.map(o=>Math.max(o["동선1"],o["동선2"])));
+  const nice=Math.ceil(max/5)*5||5; const sx=v=>v/nice*(half-26);
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'동선별 중분류 업종 점포 수 비교'},host);
+  const cL=half, cR=half+labelW;
+  // grid
+  const gg=el('g',{},svg);
+  for(let t=0;t<=nice;t+=nice/5){
+    [cL-sx(t),cR+sx(t)].forEach(x=>{el('line',{x1:x,x2:x,y1:top-4,y2:H-6,stroke:css('--grid'),'stroke-width':1},gg);
+      const tx=el('text',{x,y:12,'text-anchor':'middle','font-size':10,class:'muted'},gg);tx.textContent=t;});
+  }
+  const ac=state.route!=="all";
+  if(ac||state.sub) svg.classList.add('dim');
+  list.forEach((o,i)=>{
+    const y=top+i*rowH, bh=14, by=y+(rowH-bh)/2;
+    const sel=state.sub===o.b;
+    const hit=el('rect',{x:0,y,width:W,height:rowH,class:'rowhit'+(sel?' rowsel':''),rx:4},svg);
+    const lab=el('text',{x:cL+labelW/2,y:y+rowH/2+4,'text-anchor':'middle','font-size':12,'font-weight':sel?700:500},svg);
+    const lim=narrow?8:11; lab.textContent=o.b.length>lim?o.b.slice(0,lim-1)+'…':o.b; if(narrow)lab.setAttribute('font-size',11);
+    ROUTES.forEach(r=>{
+      const v=o[r]; const w=Math.max(v?sx(v):0,0); const left=r==="동선1";
+      const on=(!ac||state.route===r)&&(!state.sub||sel);
+      if(v){
+        const x=left?cL-w:cR;
+        // rounded data-end, square at baseline
+        const rr=Math.min(4,w); const p=left
+          ?`M${cL},${by} H${x+rr} Q${x},${by} ${x},${by+rr} V${by+bh-rr} Q${x},${by+bh} ${x+rr},${by+bh} H${cL} Z`
+          :`M${cR},${by} H${x+w-rr} Q${x+w},${by} ${x+w},${by+rr} V${by+bh-rr} Q${x+w},${by+bh} ${x+w-rr},${by+bh} H${cR} Z`;
+        el('path',{d:p,fill:`var(${RVAR[r]})`,class:'bar'+(on?' on':'')},svg);
+        const t=el('text',{x:left?x-5:x+w+5,y:by+bh-3,'text-anchor':left?'end':'start','font-size':11,class:'muted'},svg);t.textContent=v;
+      }
+    });
+    const tot=o["동선1"]+o["동선2"];
+    hit.onmousemove=e=>showTip(`<b>${esc(o.b)}</b><div class="muted" style="color:var(--text-secondary)">${esc(o.a)}</div>
+      ${ROUTES.map(r=>`<div class="tr"><span><i class="sw" style="background:var(${RVAR[r]})"></i>${r}</span><b>${o[r]}개</b></div>`).join('')}
+      <div class="tr" style="border-top:1px solid var(--border);margin-top:4px;padding-top:4px"><span>합계</span><b>${tot}개</b></div>`,e);
+    hit.onmouseleave=hideTip;
+    hit.onclick=()=>{state.sub=sel?null:o.b;render();document.getElementById('tbody').closest('.card').scrollIntoView({behavior:'smooth',block:'start'});};
+  });
+  // the hit rects sit under bars; route events from bars too
+  svg.querySelectorAll('path.bar').forEach(p=>{p.style.pointerEvents='none';});
+  svg.querySelectorAll('text').forEach(t=>t.style.pointerEvents='none');
+}
+
+/* ---------- 100% stacked bar ---------- */
+function renderStack(){
+  const host=document.getElementById('stack');host.innerHTML='';
+  document.getElementById('catLegend').innerHTML=CATS.filter(c=>state.cats.has(c)).map(c=>`<span><i class="sw" style="background:var(${CATVAR[c]})"></i>${c}</span>`).join('');
+  const rows=base(); const W=Math.max(host.clientWidth,300), barH=30, gap=22, lw=46;
+  const H=ROUTES.length*(barH+gap);
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'동선별 대분류 구성비'},host);
+  ROUTES.forEach((r,i)=>{
+    const y=i*(barH+gap)+4; const arr=rows.filter(d=>d.r===r); const n=arr.length;
+    const t=el('text',{x:0,y:y+barH/2+4,'font-size':12,'font-weight':600},svg);t.textContent=r;
+    const dimR=state.route!=="all"&&state.route!==r;
+    let x=lw; const span=W-lw;
+    CATS.filter(c=>state.cats.has(c)).forEach(c=>{
+      const v=arr.filter(d=>d.a===c).length; if(!v)return;
+      const w=v/n*span; const g=2;
+      const rect=el('rect',{x:x+(x>lw?g/2:0),y,width:Math.max(w-(x>lw?g:0),1),height:barH,rx:4,fill:`var(${CATVAR[c]})`,opacity:dimR?.25:1},svg);
+      rect.style.cursor='default';
+      const pct=Math.round(v/n*100);
+      if(w>34){const lt=el('text',{x:x+w/2,y:y+barH/2+4,'text-anchor':'middle','font-size':11,'font-weight':600},svg);
+        lt.textContent=pct+'%';lt.style.fill='#ffffff';lt.style.pointerEvents='none';lt.style.paintOrder='stroke';lt.style.stroke='rgba(0,0,0,.25)';lt.style.strokeWidth='2px';}
+      rect.onmousemove=e=>showTip(`<b>${r} · ${esc(c)}</b><div class="tr"><span>점포 수</span><b>${v}개</b></div><div class="tr"><span>비중</span><b>${pct}%</b></div>`,e);
+      rect.onmouseleave=hideTip;
+      x+=w;
+    });
+  });
+}
+
+/* ---------- floor grouped bar ---------- */
+function renderFloors(){
+  const host=document.getElementById('floors');host.innerHTML='';
+  const buckets=["지하","1층","2층","3층","4층 이상","미상"];
+  const bk=f=>f===""?"미상":f==="지하"?"지하":(parseInt(f)>=4?"4층 이상":f);
+  const rows=base(); const W=Math.max(host.clientWidth,300), H=170, top=14, bot=24, left=24;
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'층별 점포 분포'},host);
+  const cnt={};ROUTES.forEach(r=>buckets.forEach(b=>cnt[r+b]=0));rows.forEach(d=>cnt[d.r+bk(d.f)]++);
+  const max=Math.max(1,...Object.values(cnt)); const nice=Math.ceil(max/10)*10; const ph=H-top-bot;
+  for(let t=0;t<=nice;t+=nice/2){const y=top+ph-(t/nice)*ph;el('line',{x1:left,x2:W,y1:y,y2:y,stroke:css('--grid')},svg);
+    const tx=el('text',{x:left-6,y:y+3,'text-anchor':'end','font-size':10,class:'muted'},svg);tx.textContent=t;}
+  const gw=(W-left)/buckets.length, bw=Math.min(18,(gw-14)/2);
+  buckets.forEach((b,i)=>{
+    const cx=left+gw*i+gw/2;
+    const lt=el('text',{x:cx,y:H-6,'text-anchor':'middle','font-size':11,class:'muted'},svg);lt.textContent=b;
+    ROUTES.forEach((r,j)=>{
+      const v=cnt[r+b]; const h=v/nice*ph; const x=cx+(j?1:-bw-1); const y=top+ph-h;
+      const on=state.route==="all"||state.route===r;
+      if(v){const rr=Math.min(4,h);
+        el('path',{d:`M${x},${top+ph} V${y+rr} Q${x},${y} ${x+rr},${y} H${x+bw-rr} Q${x+bw},${y} ${x+bw},${y+rr} V${top+ph} Z`,fill:`var(${RVAR[r]})`,opacity:on?1:.25},svg);}
+      const hit=el('rect',{x:x-2,y:top,width:bw+4,height:ph,fill:'transparent'},svg);
+      hit.onmousemove=e=>showTip(`<b>${r} · ${b}</b><div class="tr"><span>점포 수</span><b>${v}개</b></div>`,e);hit.onmouseleave=hideTip;
+    });
+  });
+}
+
+/* ---------- map ---------- */
+let map=null, layer=null;
+function renderMap(){
+  if(typeof L==="undefined")return;
+  if(!map){map=L.map('map',{scrollWheelZoom:false});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);}
+  if(layer)layer.remove(); layer=L.layerGroup().addTo(map);
+  const rows=filtered().filter(d=>!state.sub||d.b===state.sub);
+  const seen={};
+  rows.forEach(d=>{ if(seen[d.id]){seen[d.id].routes.add(d.r);return;} seen[d.id]={d,routes:new Set([d.r])};});
+  const pts=Object.values(seen);
+  pts.forEach(({d,routes})=>{
+    const both=d.both&&state.route==="all";
+    const col=both?css('--shared'):css(RVAR[[...routes][0]]);
+    L.circleMarker([d.y,d.x],{radius:7,color:css('--surface-1'),weight:2,fillColor:col,fillOpacity:.95})
+      .bindPopup(`<b>${esc(d.n)}</b><br>${esc(d.a)} › ${esc(d.b)} › ${esc(d.c)}<br>${esc(d.f||'층 미상')} · ${esc(d.addr)}<br><span style="color:#666">${d.both?'동선1·동선2 공통':d.r}</span>`)
+      .addTo(layer);
+  });
+  if(pts.length){const b=L.latLngBounds(pts.map(p=>[p.d.y,p.d.x]));map.fitBounds(b.pad(0.15),{maxZoom:18});}
+  document.getElementById('mapnote').textContent=`표시 중: ${pts.length}곳 (같은 좌표의 점포는 겹쳐 보일 수 있습니다)`;
+}
+
+/* ---------- table ---------- */
+function renderTable(){
+  const q=state.q.toLowerCase();
+  let rows=filtered().filter(d=>!state.sub||d.b===state.sub)
+    .filter(d=>!q||[d.n,d.a,d.b,d.c,d.addr,d.bld].join(' ').toLowerCase().includes(q));
+  const {k,dir}=state.sort;
+  rows.sort((a,b)=>{const x=a[k],y=b[k];return (typeof x==="number"?x-y:String(x).localeCompare(String(y)))*dir||a.n.localeCompare(b.n);});
+  document.getElementById('tbody').innerHTML=rows.map(d=>`<tr>
+    <td><b>${esc(d.n)}</b>${d.bld?` <span class="count">${esc(d.bld)}</span>`:''}</td>
+    <td><span class="rb"><em style="color:var(${RVAR[d.r]})">${d.r}</em></span>${d.both?' <span class="count">공통</span>':''}</td>
+    <td><i class="sw" style="background:var(${CATVAR[d.a]})"></i> ${esc(d.a)}</td><td>${esc(d.b)}</td><td>${esc(d.c)}</td>
+    <td class="num">${esc(d.f||'-')}</td><td>${esc(d.addr)}</td></tr>`).join('')||'<tr><td colspan="7" style="color:var(--text-secondary)">조건에 맞는 점포가 없습니다.</td></tr>';
+  document.getElementById('tcount').textContent=`${rows.length}건`;
+  document.getElementById('subTag').innerHTML=state.sub?`<span class="tag">중분류: ${esc(state.sub)} <button aria-label="해제" id="clrSub">×</button></span>`:'';
+  const c=document.getElementById('clrSub'); if(c)c.onclick=()=>{state.sub=null;render();};
+  document.querySelectorAll('th').forEach(th=>th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(th.dataset.k===k?(dir>0?' ▲':' ▼'):''));
+}
+
+function render(){
+  document.querySelectorAll('#routeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===state.route));
+  document.querySelectorAll('#catChips .chip').forEach(b=>b.setAttribute('aria-pressed',state.cats.has(b.dataset.c)));
+  renderKpis();renderButterfly();renderStack();renderFloors();renderMap();renderTable();
+}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{renderButterfly();renderStack();renderFloors();},120);});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+render();
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onload="renderMap()" onerror="document.getElementById('map').innerHTML='<div style=&quot;padding:20px&quot;>지도를 불러오지 못했습니다(인터넷 연결 필요).</div>'"></script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>광교중앙역 광개토부동산 | 광교 아파트·상가 중개</title>
+<meta name="description" content="광교중앙역 광개토부동산 - 수원시 영통구 광교 아파트·상가·오피스텔 중개. 대표번호 031-241-0100">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --yellow:#ffdf5d; --yellow-deep:#f5cd2e; --ink:#1a1a1a; --paper:#fffbe8;
+  --navy:#0b2190; --navy-deep:#081a73; --muted:#5b5440;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--yellow);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+
+.layout{display:grid;grid-template-columns:260px 1fr;gap:32px;max-width:1320px;margin:0 auto;padding:28px 28px 48px}
+
+/* ---------- left sidebar ---------- */
+.side{position:sticky;top:20px;align-self:start}
+.side-box{background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:16px 14px}
+.side h2{font-size:15px;margin:0 0 2px;font-weight:900;letter-spacing:-.01em}
+.side .hint{font-size:11px;color:var(--muted);margin:0 0 12px}
+.side h3{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #c9bf95}
+.side h3:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+.link-btn{display:flex;align-items:center;gap:10px;text-decoration:none;background:#fff;border:1.5px solid var(--ink);border-radius:10px;padding:8px 10px;margin-bottom:7px;transition:transform .12s, box-shadow .12s}
+.link-btn:hover,.link-btn:focus-visible{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink);outline:none}
+.link-btn .ic{width:34px;height:34px;border-radius:8px;background:var(--ink);color:var(--yellow);display:grid;place-items:center;flex:none}
+.link-btn .ic svg{width:20px;height:20px}
+.link-btn b{display:block;font-size:13.5px;line-height:1.25}
+.link-btn small{display:block;font-size:11px;color:var(--muted);line-height:1.3}
+.link-btn .ext{margin-left:auto;font-size:12px;opacity:.5}
+
+/* ---------- hero ---------- */
+main{min-width:0}
+.hero{text-align:center;padding:4px 0 8px;position:relative}
+.bldg{width:min(380px,70vw);height:auto;display:block;margin:0 auto}
+.title{font-family:"Noto Serif KR",serif;font-weight:700;font-size:clamp(26px,3.6vw,46px);letter-spacing:.42em;margin:-6px 0 0;padding-left:.42em;white-space:nowrap}
+.title .sp{display:inline-block;width:.6em}
+.title-wrap{background:var(--yellow);display:inline-block;padding:2px 18px;line-height:1.2;position:relative;top:-196px;margin-bottom:-196px}
+.tel{display:inline-flex;align-items:center;gap:16px;margin:26px auto 0;text-decoration:none}
+.tel .circle{width:84px;height:84px;border:3px solid var(--ink);border-radius:50%;display:grid;place-items:center;flex:none}
+.tel .nums{text-align:left;font-size:clamp(24px,2.6vw,34px);letter-spacing:.08em;line-height:1.2;font-weight:500}
+.tel .nums a{text-decoration:none;display:block}
+.tel .nums a:hover{text-decoration:underline}
+
+/* ---------- menu cards ---------- */
+.menu{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(12px,3vw,48px);max-width:900px;margin:56px auto 0}
+.mcard{border:2.5px solid var(--ink);border-radius:10px;text-align:center;padding:14px 10px 12px;text-decoration:none;background:transparent;transition:transform .12s, background .12s}
+.mcard:hover,.mcard:focus-visible{transform:translateY(-4px);background:var(--yellow-deep);outline:none}
+.mcard svg{width:64px;height:64px;display:block;margin:0 auto 6px}
+.mcard .nm{font-size:clamp(15px,1.5vw,19px);font-weight:500;letter-spacing:.04em}
+.mcard .go{display:block;margin:8px auto 0;background:var(--ink);color:var(--yellow);border-radius:999px;font-size:13px;padding:3px 0;letter-spacing:.1em}
+
+/* ---------- report section ---------- */
+.reports{max-width:1000px;margin:64px auto 0}
+.reports .head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:2.5px solid var(--ink);padding-bottom:8px;margin-bottom:16px}
+.reports h2{font-size:22px;font-weight:900;margin:0;letter-spacing:-.01em}
+.reports .head p{margin:0;font-size:13px;color:var(--muted)}
+.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rcard{display:flex;flex-direction:column;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:18px;text-decoration:none;transition:transform .12s, box-shadow .12s;min-height:100%}
+.rcard:hover,.rcard:focus-visible{transform:translate(-3px,-3px);box-shadow:5px 5px 0 var(--ink);outline:none}
+.rcard .tag{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--navy)}
+.rcard h3{font-size:18px;margin:4px 0 6px;line-height:1.35}
+.rcard p{font-size:13px;color:var(--muted);margin:0 0 14px;flex:1}
+.rcard .thumb{height:70px;margin-bottom:12px;border-radius:8px;background:#fff;border:1.5px solid var(--ink);display:flex;align-items:flex-end;gap:5px;padding:10px 12px}
+.rcard .cta{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;background:var(--ink);color:var(--yellow);border-radius:999px;padding:6px 14px;align-self:flex-start}
+
+/* ---------- footer ---------- */
+footer{background:var(--navy);color:#fff;margin-top:64px}
+.foot{max-width:1320px;margin:0 auto;padding:22px 28px;display:flex;flex-wrap:wrap;gap:18px 48px;align-items:flex-end}
+.foot div small{display:block;font-size:12px;opacity:.85}
+.foot div b{display:block;font-size:clamp(17px,1.7vw,24px);font-weight:500;letter-spacing:.01em}
+.foot a{text-decoration:none}
+.foot .reg{margin-left:auto}
+.copy{background:var(--navy-deep);color:#c9d0f5;font-size:11.5px;text-align:center;padding:10px 16px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .layout{grid-template-columns:1fr;gap:20px}
+  .side{position:static;order:2}
+  .side-box{display:grid;grid-template-columns:repeat(2,1fr);gap:0 10px}
+  .side-box > h2,.side-box > .hint,.side-box > h3{grid-column:1/-1}
+  .rgrid{grid-template-columns:1fr}
+}
+@media (max-width:720px){
+  .layout{padding:18px 14px 32px}
+  .title{letter-spacing:.2em;padding-left:.2em;font-size:26px;line-height:1.25}
+  .title .t1,.title .t2{display:block}.title .sp{display:none}
+  .title-wrap{top:-148px;margin-bottom:-148px}
+  .menu{grid-template-columns:repeat(3,1fr);margin-top:36px}
+  .side-box{grid-template-columns:1fr}
+  .tel .circle{width:64px;height:64px}
+  .foot .reg{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ===== 좌측: 부동산 공부·정보 조회 ===== -->
+  <aside class="side" aria-label="부동산 공부 및 정보 조회 바로가기">
+    <div class="side-box">
+      <h2>부동산 공부·정보 조회</h2>
+      <p class="hint">계약 전 꼭 확인하세요 · 새 창으로 열립니다</p>
+
+      <h3>공부(公簿) 열람·발급</h3>
+      <a class="link-btn" href="https://irts.molit.go.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 16.5c1-1.6 1.8-1.6 2.4-.4.5 1 1.1 1 2.1-.6"/><path d="M8.5 12h7"/></svg></span>
+        <span><b>부동산거래 전자계약</b><small>국토교통부 전자계약시스템</small></span><span class="ext">↗</span></a>
+      <a class="link-btn" href="https://kras.go.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+        <span><b>부동산종합공부</b><small>일사편리 · 토지·건축물대장 통합</small></span><span class="ext">↗</span></a>
+      <a class="link-btn" href="https://www.iros.go.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v9M19 10v9M9.5 10v9M14.5 10v9"/><path d="M3 21h18"/></svg></span>
+        <span><b>인터넷등기소</b><small>대법원 · 등기사항증명서</small></span><span class="ext">↗</span></a>
+      <a class="link-btn" href="https://www.eais.go.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l6-4v17"/><path d="M10 21V10h10v11"/><path d="M13 13h1M16.5 13h1M13 16.5h1M16.5 16.5h1M6.5 10h1M6.5 13.5h1"/><path d="M2 21h20"/></svg></span>
+        <span><b>세움터</b><small>건축행정시스템 · 건축물대장</small></span><span class="ext">↗</span></a>
+
+      <h3>시세·부동산 정보</h3>
+      <a class="link-btn" href="https://seereal.lh.or.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
+        <span><b>씨:리얼</b><small>LH · 한눈에 보는 부동산 정보</small></span><span class="ext">↗</span></a>
+      <a class="link-btn" href="https://asil.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4"/><path d="M4 20h16"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>
+        <span><b>아실</b><small>아파트 실거래가</small></span><span class="ext">↗</span></a>
+      <a class="link-btn" href="https://hogangnono.com" target="_blank" rel="noopener">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 9.5V20h14V9.5"/><circle cx="11.5" cy="14" r="2.6"/><path d="m13.4 15.9 2.1 2.1"/></svg></span>
+        <span><b>호갱노노</b><small>아파트 시세·실거래가</small></span><span class="ext">↗</span></a>
+    </div>
+  </aside>
+
+  <!-- ===== 메인 ===== -->
+  <main>
+    <section class="hero">
+      <svg class="bldg" viewBox="0 0 400 360" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="건물 일러스트">
+        <!-- main tower -->
+        <path d="M110 330V40l34-18 120 0 26 18v290"/>
+        <path d="M100 40h200M104 44h192"/>
+        <path d="M144 22v18M264 22v18"/>
+        <!-- side wing -->
+        <path d="M290 330V70h40v260"/><path d="M286 70h48"/>
+        <!-- windows grid -->
+        <g stroke-width="1.6">
+          <!-- rows -->
+          <g id="row">
+            <rect x="124" y="58" width="24" height="30"/><path d="M136 58v30M124 73h24"/>
+            <rect x="164" y="58" width="24" height="30"/><path d="M176 58v30M164 73h24"/>
+            <rect x="212" y="58" width="24" height="30"/><path d="M224 58v30M212 73h24M212 65h24M212 81h24"/>
+            <rect x="252" y="58" width="24" height="30"/><path d="M264 58v30M252 73h24"/>
+            <rect x="298" y="82" width="22" height="26"/><path d="M309 82v26M298 95h22"/>
+          </g>
+          <use href="#row" y="54"/>
+          <use href="#row" y="108"/>
+          <use href="#row" y="162"/>
+        </g>
+        <!-- ground floor storefronts -->
+        <path d="M104 266h232"/>
+        <path d="M120 330v-52h40v52M136 278v52"/>
+        <path d="M176 330v-52h58v52M205 278v52M176 296h58"/>
+        <path d="M250 330v-52h32v52"/>
+        <path d="M298 330v-40h26v40"/>
+        <!-- awning line -->
+        <path d="M104 272h232" stroke-width="1"/>
+        <!-- trees -->
+        <path d="M70 330v-40"/><path d="M70 290c-22 2-30-22-14-32-6-18 18-28 26-14 16-6 28 12 18 24 10 14-6 28-30 22z"/>
+        <path d="M70 302l-8-8M70 308l9-9"/>
+        <path d="M350 330v-30"/><path d="M350 300c-16 0-22-16-10-24-2-14 16-18 20-6 14 0 16 16 6 22 4 8-6 10-16 8z"/>
+        <!-- shrubs & ground -->
+        <path d="M112 330c2-8 10-10 14-4 4-8 12-6 12 4M240 330c2-8 10-10 14-4 4-8 12-6 12 4"/>
+        <path d="M30 332h340" stroke-width="2.4"/>
+      </svg>
+      <div class="title-wrap"><h1 class="title"><span class="t1">광교중앙역</span><span class="sp"></span><span class="t2">광개토부동산</span></h1></div>
+      <div>
+        <div class="tel">
+          <span class="circle" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="#1a1a1a"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/><path d="M15 3.5a6 6 0 0 1 5.5 5.5M15 6.6a3 3 0 0 1 2.4 2.4" fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="nums"><a href="tel:031-241-0100">031-241-0100</a><a href="tel:010-8940-2714">010-8940-2714</a></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 메뉴 카드 (링크 주소는 아래 MENU_LINKS 에서 수정) ===== -->
+    <nav class="menu" aria-label="주요 메뉴">
+      <a class="mcard" data-key="apt" href="#">
+        <svg viewBox="0 0 64 64" fill="#1a1a1a"><rect x="24" y="8" width="16" height="48"/><rect x="12" y="22" width="12" height="34"/><rect x="40" y="18" width="12" height="38"/><g fill="#ffdf5d"><rect x="27" y="12" width="4" height="4"/><rect x="33" y="12" width="4" height="4"/><rect x="27" y="20" width="4" height="4"/><rect x="33" y="20" width="4" height="4"/><rect x="27" y="28" width="4" height="4"/><rect x="33" y="28" width="4" height="4"/><rect x="27" y="36" width="4" height="4"/><rect x="33" y="36" width="4" height="4"/><rect x="15" y="26" width="3" height="3"/><rect x="19" y="26" width="3" height="3"/><rect x="15" y="33" width="3" height="3"/><rect x="19" y="33" width="3" height="3"/><rect x="43" y="22" width="3" height="3"/><rect x="47" y="22" width="3" height="3"/><rect x="43" y="29" width="3" height="3"/><rect x="47" y="29" width="3" height="3"/><rect x="29" y="46" width="6" height="10"/></g><rect x="4" y="56" width="56" height="2.5"/><circle cx="7" cy="50" r="4"/><circle cx="57" cy="50" r="4"/></svg>
+        <span class="nm">아파트</span><span class="go">바로가기</span></a>
+      <a class="mcard" data-key="info" href="#">
+        <svg viewBox="0 0 64 64" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"><path d="M14 6h24l10 10v30H14z" fill="#1a1a1a"/><path d="M38 6v10h10" stroke="#ffdf5d" stroke-width="2"/><path d="M21 26l8-7 8 7v8H21z" fill="#ffdf5d" stroke="none"/><path d="M20 40h14" stroke="#ffdf5d" stroke-width="2.5"/><circle cx="44" cy="46" r="8" fill="#ffdf5d"/><path d="m50 52 7 7" stroke-linecap="round"/></svg>
+        <span class="nm">부동산정보</span><span class="go">바로가기</span></a>
+      <a class="mcard" data-key="news" href="#">
+        <svg viewBox="0 0 64 64" fill="#1a1a1a"><path d="M8 26h8v12H8z"/><path d="M18 24l20-10v36L18 40z"/><path d="M20 42l4 14h6l-3-13z"/><g stroke="#1a1a1a" stroke-width="3" stroke-linecap="round"><path d="M46 32h10M45 22l8-5M45 42l8 5"/></g><rect x="38" y="20" width="4" height="24" rx="2"/></svg>
+        <span class="nm">광교소식</span><span class="go">바로가기</span></a>
+      <a class="mcard" data-key="talk" href="#">
+        <svg viewBox="0 0 64 64" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"><rect x="6" y="6" width="52" height="52" rx="8"/><path d="M6 14c0-6 4-8 8-8"/><ellipse cx="32" cy="30" rx="18" ry="13"/><path d="M22 41l-3 8 9-5"/><text x="32" y="35" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="12" fill="#1a1a1a" stroke="none">TALK</text></svg>
+        <span class="nm">단톡방</span><span class="go">바로가기</span></a>
+      <a class="mcard" data-key="naver" href="#">
+        <svg viewBox="0 0 64 64" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6 30 32 8l26 22"/><path d="M14 24v30h36V24"/><path d="M44 12v8" /><g fill="#1a1a1a" stroke="none"><rect x="20" y="40" width="5" height="12"/><rect x="28" y="36" width="5" height="16"/><rect x="36" y="32" width="5" height="20"/></g><path d="M19 34l7-6 6 4 9-8" stroke-width="2"/><path d="M8 56h48"/></svg>
+        <span class="nm">네이버매물</span><span class="go">바로가기</span></a>
+    </nav>
+
+    <!-- ===== 하단: 대시보드 3종 ===== -->
+    <section class="reports" aria-labelledby="rep-h">
+      <div class="head">
+        <h2 id="rep-h">상권·시장 분석 리포트</h2>
+        <p>광개토부동산이 직접 정리한 데이터 대시보드입니다 · 새 창으로 열립니다</p>
+      </div>
+      <div class="rgrid">
+        <a class="rcard" href="dashboard-yeongtong-trades.html" target="_blank" rel="noopener">
+          <span class="thumb" aria-hidden="true">
+            <svg width="100%" height="46" viewBox="0 0 200 46" preserveAspectRatio="none"><polyline points="0,30 20,22 40,18 60,6 80,12 100,26 120,14 140,34 160,24 180,20" fill="none" stroke="#257de0" stroke-width="3"/><polyline points="0,8 20,18 40,16 60,26 80,28 100,32 120,22 140,36 160,34 180,26" fill="none" stroke="#f47230" stroke-width="3"/><polyline points="0,30 20,34 40,32 60,36 80,35 100,35 120,32 140,38 160,37 180,37" fill="none" stroke="#00b894" stroke-width="3"/></svg>
+          </span>
+          <span class="tag">실거래 동향 · 2026</span>
+          <h3>영통구 동별 매매·전세·월세 거래</h3>
+          <p>영통동·매탄동·망포동·원천동·이의동·하동·신동의 거래건수 비교와 1월 이후 증감 추세.</p>
+          <span class="cta">대시보드 열기 →</span></a>
+        <a class="rcard" href="dashboard-suyu-route.html" target="_blank" rel="noopener">
+          <span class="thumb" aria-hidden="true">
+            <svg width="100%" height="46" viewBox="0 0 200 46" preserveAspectRatio="none"><g fill="#257de0"><rect x="10" y="4" width="85" height="8" rx="2"/><rect x="45" y="17" width="50" height="8" rx="2"/><rect x="65" y="30" width="30" height="8" rx="2"/></g><rect x="97" y="0" width="6" height="46" fill="#fffbe8"/><g fill="#f47230"><rect x="105" y="4" width="32" height="8" rx="2"/><rect x="105" y="17" width="30" height="8" rx="2"/><rect x="105" y="30" width="24" height="8" rx="2"/></g></svg>
+          </span>
+          <span class="tag">상권 분석 · 점포</span>
+          <h3>수유역 동선별 점포 현황</h3>
+          <p>보행 동선 2곳의 업종 구성 비교, 대분류 구성비, 층별 분포와 점포 위치 지도.</p>
+          <span class="cta">대시보드 열기 →</span></a>
+        <a class="rcard" href="dashboard-daegu-coffee.html" target="_blank" rel="noopener">
+          <span class="thumb" aria-hidden="true">
+            <svg width="100%" height="46" viewBox="0 0 200 46" preserveAspectRatio="none"><g><rect x="6" y="26" width="22" height="20" fill="#9dc8f7"/><rect x="38" y="16" width="22" height="30" fill="#6aabf1"/><rect x="70" y="19" width="22" height="27" fill="#6aabf1"/><rect x="102" y="12" width="22" height="34" fill="#338ced"/><rect x="134" y="8" width="22" height="38" fill="#2370cd"/><rect x="166" y="0" width="22" height="46" fill="#0e3d7e"/></g></svg>
+          </span>
+          <span class="tag">시계열 · 2015–2020</span>
+          <h3>대구시 커피전문점 분포 변화</h3>
+          <p>행정동 142곳의 연도별 점포 수 히트맵, 구·군별 증가율, 증감 상위·하위 동.</p>
+          <span class="cta">대시보드 열기 →</span></a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="foot">
+    <div><small>대표중개사</small><b>박영진</b></div>
+    <div><small>대표번호</small><b><a href="tel:031-241-0100">031-241-0100</a></b></div>
+    <div><small>오시는 길</small><b>수원시 영통구 도청로65 자연앤힐스테이트 상가동 114호</b></div>
+    <div class="reg"><small>등록번호</small><b>제41117-2026-00043호</b></div>
+  </div>
+  <div class="copy">광교중앙역광개토공인중개사사무소 · 대표 공인중개사 박영진 · © 2026 광개토부동산</div>
+</footer>
+
+<script>
+/* ▼▼ 메뉴 카드 링크 주소를 여기에 넣으세요 (비워 두면 '준비 중' 안내) ▼▼ */
+const MENU_LINKS = {
+  apt:   "",   // 아파트 (예: 아파트 매물 페이지)
+  info:  "",   // 부동산정보 (예: 네이버 블로그 https://blog.naver.com/ggtrealty)
+  news:  "",   // 광교소식
+  talk:  "",   // 단톡방 (카카오톡 오픈채팅 주소)
+  naver: ""    // 네이버매물 (네이버부동산 중개사무소 매물 페이지)
+};
+document.querySelectorAll('.mcard').forEach(a=>{
+  const url=MENU_LINKS[a.dataset.key];
+  if(url){a.href=url;a.target="_blank";a.rel="noopener";}
+  else a.addEventListener('click',e=>{e.preventDefault();alert('준비 중인 메뉴입니다. 031-241-0100으로 문의해 주세요.');});
+});
+</script>
+</body>
+</html>

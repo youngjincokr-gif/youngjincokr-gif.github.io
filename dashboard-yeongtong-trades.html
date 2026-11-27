@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 수원시 영통구 아파트 실거래 동향 | 광개토부동산</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --bg:#f6f6f4; --surface-1:#ffffff; --border:#e4e4e0; --grid:#ececea;
+  --text-primary:#191919; --text-secondary:#666666; --accent-soft:#eef4fd; --sel:#191919;
+  --t-sale:#257de0; --t-jeonse:#f47230; --t-wolse:#00b894;
+  --up:#1757ac; --down:#d03b3c; --flat:#666666;
+  --q0:#f3f7fc; --q1:#cce3fd; --q2:#9dc8f7; --q3:#6aabf1; --q4:#338ced; --q5:#2370cd; --q6:#1757ac; --q7:#0e3d7e;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --bg:#111111; --surface-1:#191919; --border:#2e2e2e; --grid:#262626;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --accent-soft:#1c2a3d; --sel:#efefef;
+    --t-sale:#338ced; --t-jeonse:#e76624; --t-wolse:#00a888;
+    --up:#6aabf1; --down:#eb6263; --flat:#9c9c9c;
+    --q0:#1f2328; --q1:#0e3d7e; --q2:#0f4a96; --q3:#1757ac; --q4:#2370cd; --q5:#338ced; --q6:#6aabf1; --q7:#b6d5f8;
+  }
+}
+*{box-sizing:border-box} body{margin:0}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 20px 48px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--text-secondary);font-weight:600}
+h1{font-size:26px;margin:4px 0;letter-spacing:-.02em} .sub{color:var(--text-secondary);margin:0}
+.brand{text-align:right;font-size:12px;color:var(--text-secondary)} .brand b{display:block;font-size:14px;color:var(--text-primary)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--surface-1);border:1px solid var(--border);
+  border-radius:12px;padding:12px 14px;margin-bottom:16px;position:sticky;top:0;z-index:50}
+.fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .flabel{font-size:12px;color:var(--text-secondary)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13px;background:transparent;color:var(--text-primary);border:0;padding:6px 11px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed="true"]{background:var(--text-primary);color:var(--surface-1)}
+.chip{font:inherit;font-size:13px;background:transparent;color:var(--text-primary);border:1px solid var(--border);border-radius:999px;padding:4px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="false"]{opacity:.45}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .k{font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:6px}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:14px;font-weight:500;color:var(--text-secondary);margin-left:2px}
+.kpi .d{font-size:12px;color:var(--text-secondary);margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.b-up{color:var(--up)} .b-down{color:var(--down)} .b-flat{color:var(--flat)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;min-width:0;margin-bottom:16px}
+.grid2 .card{margin-bottom:0}
+.card h2{font-size:16px;margin:0 0 2px} .card .desc{font-size:12px;color:var(--text-secondary);margin:0 0 12px}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.ln{width:16px;height:0;border-top:2px dashed var(--text-secondary);display:inline-block}
+svg text{fill:var(--text-primary);font-family:inherit} svg .muted{fill:var(--text-secondary)}
+.notice{font-size:12px;background:var(--accent-soft);border-radius:8px;padding:8px 12px;margin-bottom:16px;line-height:1.6}
+table.tm{border-collapse:collapse;width:100%;font-size:13px}
+.tm th{font-size:12px;color:var(--text-secondary);font-weight:600;text-align:left;padding:8px;border-bottom:1px solid var(--border)}
+.tm td{padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+.tm tr.total td{font-weight:700;background:var(--accent-soft)}
+.tm tr.sel td{outline:0;background:var(--accent-soft)}
+.tm tr{cursor:pointer}
+.cellwrap{display:flex;align-items:center;gap:10px}
+.cellwrap .pc{font-variant-numeric:tabular-nums;min-width:84px;font-size:12px}
+table.hm{border-collapse:separate;border-spacing:2px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.hm th{font-weight:600;color:var(--text-secondary);padding:4px;font-size:12px}
+.hm td{height:28px;text-align:center;border-radius:4px}
+.hm td.nm{text-align:left;padding:0 8px;white-space:nowrap}
+.hm td.part{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(127,127,127,.35) 4px 5px)}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);
+  box-shadow:0 6px 20px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12px;z-index:1000;opacity:0;transition:opacity .1s;max-width:270px}
+#tip .tr{display:flex;gap:14px;justify-content:space-between;align-items:center} #tip .tr span{display:inline-flex;gap:6px;align-items:center}
+footer{font-size:12px;color:var(--text-secondary);margin-top:8px;line-height:1.7}
+.tscroll{overflow-x:auto}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}h1{font-size:22px}.brand{text-align:left}.filters{position:static}}
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+<a href="index.html" style="display:inline-block;font-size:13px;font-weight:600;color:var(--text-primary);text-decoration:none;border:1px solid var(--border);background:var(--surface-1);border-radius:999px;padding:5px 12px;margin-bottom:14px">← 광개토부동산 홈</a>
+
+<header class="top">
+  <div>
+    <div class="eyebrow">실거래 동향 · 경기도 수원시 영통구 · 2026년 1월~11월</div>
+    <h1>영통구 동별 매매·전세·월세 거래 대시보드</h1>
+    <p class="sub">동별 거래건수를 비교하고, 1월 이후 거래가 늘고 있는지 줄고 있는지 확인할 수 있습니다.</p>
+  </div>
+  <div class="brand"><b>광개토부동산</b>아파트 · 상가 중개 상담 010-8940-2714</div>
+</header>
+
+<div class="filters">
+  <div class="fgroup"><span class="flabel">법정동</span><div class="seg" id="dongSeg"></div></div>
+  <div class="fgroup" id="typeChips"><span class="flabel">거래유형</span></div>
+</div>
+
+<div class="notice" id="notice"></div>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="grid2">
+  <div class="card">
+    <h2>동별 거래건수 비교</h2>
+    <p class="desc">2026년 1월~현재 누적 건수입니다. 동 이름이나 막대를 누르면 그 동만 걸러 봅니다.</p>
+    <div class="legend" id="typeLegend1"></div>
+    <div id="dongBars"></div>
+  </div>
+  <div class="card">
+    <h2 id="lineTitle">월별 거래건수 추이</h2>
+    <p class="desc">가는 점선은 1~5월과 6~10월의 월평균입니다. 11월은 집계 중인 달이라 굵은 점선과 빈 점으로 표시했습니다. 차트 위에 마우스를 올리면 월별 건수가 보입니다.</p>
+    <div class="legend" id="typeLegend2"></div>
+    <div id="lineChart"></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>동별 추세 판정</h2>
+  <p class="desc">상반기(1~5월)와 최근 5개월(6~10월)의 월평균 거래건수를 비교했습니다. ±10% 넘게 바뀌면 증가·감소, 그 안이면 보합으로 표시합니다. 두 기간 모두 월평균 5건 미만이면 판정하지 않고 ‘표본 적음’으로 둡니다. 작은 선은 1~10월 월별 흐름입니다. 줄을 누르면 위 차트가 그 동으로 바뀝니다.</p>
+  <div class="tscroll"><table class="tm" id="trendTable"></table></div>
+</section>
+
+<section class="card">
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+    <div><h2>동 × 월 히트맵</h2><p class="desc">색이 진할수록 그 달 거래가 많습니다. 빗금 칸(11월)은 집계 중입니다.</p></div>
+    <div class="seg" id="hmSeg"></div>
+  </div>
+  <div class="tscroll"><table class="hm" id="hm"></table></div>
+</section>
+
+<footer id="foot"></footer>
+</div><div id="tip"></div></div>
+
+<script>
+const RAW={"d": {"망포동": {"매매": [91, 108, 109, 150, 112, 124, 131, 74, 79, 117, 30], "전세": [73, 62, 52, 58, 63, 48, 64, 45, 57, 66, 20], "월세": [30, 23, 22, 32, 21, 27, 31, 19, 33, 33, 12], "med": [75500, 72000, 64500, 64900, 75150, 82000, 84000, 69600, 69000, 79000, 79200], "apts": 31}, "매탄동": {"매매": [63, 61, 95, 116, 113, 74, 126, 65, 99, 95, 31], "전세": [112, 102, 133, 85, 96, 76, 105, 70, 87, 79, 26], "월세": [57, 58, 75, 66, 68, 59, 58, 56, 60, 62, 11], "med": [49000, 53000, 52800, 52500, 52300, 49600, 46800, 45000, 54000, 54000, 58000], "apts": 26}, "신동": {"매매": [6, 11, 19, 9, 12, 7, 13, 6, 3, 5, 2], "전세": [6, 2, 1, 4, 3, 6, 5, 10, 7, 5, 0], "월세": [1, 2, 2, 0, 0, 2, 1, 2, 2, 3, 1], "med": [82500, 81800, 82000, 80000, 84500, 89400, 91000, 83750, 105000, 110000, 111550], "apts": 2}, "영통동": {"매매": [150, 204, 243, 347, 298, 177, 231, 168, 242, 257, 72], "전세": [224, 201, 166, 178, 152, 137, 165, 120, 113, 171, 52], "월세": [154, 102, 103, 96, 102, 99, 125, 79, 62, 73, 39], "med": [47100, 47500, 47500, 48300, 48250, 53500, 53000, 53250, 54500, 62000, 63650], "apts": 45}, "원천동": {"매매": [36, 52, 46, 73, 67, 42, 57, 43, 47, 55, 11], "전세": [98, 75, 94, 55, 62, 64, 81, 45, 48, 63, 20], "월세": [89, 70, 80, 59, 66, 53, 65, 50, 62, 61, 22], "med": [101000, 110000, 74750, 51000, 108000, 92675, 113000, 59800, 93000, 112300, 57800], "apts": 13}, "이의동": {"매매": [29, 49, 34, 54, 67, 54, 64, 33, 28, 32, 9], "전세": [63, 48, 52, 48, 37, 44, 47, 40, 29, 45, 28], "월세": [31, 52, 36, 29, 27, 40, 37, 33, 42, 47, 19], "med": [149000, 140000, 147000, 137500, 149500, 162250, 157500, 182000, 173500, 185750, 111500], "apts": 19}, "하동": {"매매": [38, 37, 31, 36, 42, 43, 51, 15, 24, 24, 4], "전세": [33, 28, 44, 31, 28, 31, 28, 22, 27, 26, 11], "월세": [49, 33, 48, 40, 43, 51, 50, 52, 46, 29, 14], "med": [90000, 90000, 94000, 90000, 122500, 105000, 110000, 149000, 127000, 102100, 106900], "apts": 7}}, "meta": {"saleMax": "2026-11-17", "rentMax": "2026-11-18", "nS": 5872, "nR": 8290}};
+const D=RAW.d, META=RAW.meta;
+const DONGS=Object.keys(D).sort((a,b)=>tot(b)-tot(a));
+function tot(d){return ["매매","전세","월세"].reduce((s,t)=>s+D[d][t].reduce((a,b)=>a+b,0),0);}
+const TYPES=["매매","전세","월세"]; const TV={"매매":"--t-sale","전세":"--t-jeonse","월세":"--t-wolse"};
+const M=11, FULL=10; // months shown, last complete month
+const root=document.querySelector('.viz-root'); const css=v=>getComputedStyle(root).getPropertyValue(v).trim();
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const fmt=n=>n.toLocaleString('ko-KR');
+const S={dong:"전체",types:new Set(TYPES),hm:"매매"};
+const tip=document.getElementById('tip');
+const showTip=(h,e)=>{tip.innerHTML=h;tip.style.opacity=1;const w=tip.offsetWidth,hh=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tip.style.left=x+'px';tip.style.top=y+'px';};
+const hideTip=()=>tip.style.opacity=0;
+
+const series=(dong,t)=>dong==="전체"?Array.from({length:M},(_,i)=>DONGS.reduce((s,d)=>s+D[d][t][i],0)):D[dong][t];
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function trend(arr){const a=sum(arr.slice(0,5))/5,b=sum(arr.slice(5,10))/5;const p=a?(b-a)/a*100:null;
+  if(a<5&&b<5)return {a,b,p,k:'flat',label:'· 표본 적음'};
+  const k=p==null?'flat':p>10?'up':p<-10?'down':'flat';return {a,b,p,k,label:{up:'▲ 증가',down:'▼ 감소',flat:'■ 보합'}[k]};}
+const fp=p=>p==null?'-':(p>0?'+':'')+p.toFixed(0)+'%';
+
+/* controls */
+const ds=document.getElementById('dongSeg');
+["전체",...DONGS].forEach(d=>{const b=document.createElement('button');b.textContent=d==="전체"?"영통구 전체":d;b.dataset.d=d;b.onclick=()=>{S.dong=d;render();};ds.appendChild(b);});
+const tc=document.getElementById('typeChips');
+TYPES.forEach(t=>{const b=document.createElement('button');b.className='chip';b.dataset.t=t;b.innerHTML=`<i class="sw" style="background:var(${TV[t]})"></i>${t}`;
+  b.onclick=()=>{if(S.types.has(t)){if(S.types.size>1)S.types.delete(t);}else S.types.add(t);render();};tc.appendChild(b);});
+const hs=document.getElementById('hmSeg');
+TYPES.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.dataset.t=t;b.onclick=()=>{S.hm=t;renderHeat();};hs.appendChild(b);});
+const on=()=>TYPES.filter(t=>S.types.has(t));
+
+document.getElementById('notice').innerHTML=`<b>읽는 법</b> · 매매는 ${META.saleMax}, 전·월세는 ${META.rentMax}까지 계약된 건입니다. 11월은 아직 진행 중이라 증감 판단에서 뺐습니다. 실거래 신고는 계약 후 30일 안에 하면 되므로, 10월 건수도 이후 조금 더 늘 수 있습니다.`;
+document.getElementById('foot').innerHTML=`자료: 토지거래허가구역 실거래가 수집결과(엑셀) 중 '전체거래내역'(매매)과 '임대차_전체'(전·월세) 시트에서 지역이 경기도 수원시 영통구이고 계약연도가 2026년인 건을 뽑았습니다. 매매 ${fmt(META.nS)}건, 전·월세 ${fmt(META.nR)}건(국토교통부 아파트 실거래 자료를 수집한 것으로 보이나 확실하지 않음).<br>건수는 수집된 행을 그대로 셌습니다. 동은 법정동 기준이며, 추세 판정에 쓴 월평균은 1~10월 완결 월만 사용했습니다.`;
+
+/* KPIs */
+function renderKpis(){
+  const lab=S.dong==="전체"?"영통구":S.dong;
+  let h=TYPES.map(t=>{const a=series(S.dong,t);const tr=trend(a);const n=sum(a);
+    return `<div class="kpi" style="opacity:${S.types.has(t)?1:.45}"><div class="k"><i class="sw" style="background:var(${TV[t]})"></i>${lab} ${t}</div>
+    <div class="v">${fmt(n)}<small>건</small></div>
+    <div class="d"><span class="badge b-${tr.k}">${tr.label} ${fp(tr.p)}</span>&nbsp; 월평균 ${tr.a.toFixed(1)} → ${tr.b.toFixed(1)}건</div></div>`;}).join('');
+  // busiest dong / month
+  const all=Array.from({length:M},(_,i)=>on().reduce((s,t)=>s+series(S.dong,t)[i],0));
+  const best=all.slice(0,FULL).indexOf(Math.max(...all.slice(0,FULL)));
+  const med=S.dong==="전체"?null:D[S.dong].med.slice(0,FULL).filter(v=>v!=null);
+  h+=`<div class="kpi"><div class="k">선택 유형 합계 · 최다 거래 월</div><div class="v">${best+1}<small>월</small></div><div class="d">${fmt(all[best])}건 · 1~11월 합계 ${fmt(sum(all))}건${med&&med.length?`<br>매매 중위가(최근 완결월) ${fmt(med[med.length-1])}만원`:''}</div></div>`;
+  document.getElementById('kpis').innerHTML=h;
+}
+function legends(){const h=on().map(t=>`<span><i class="sw" style="background:var(${TV[t]})"></i>${t}</span>`).join('');
+  document.getElementById('typeLegend1').innerHTML=h;document.getElementById('typeLegend2').innerHTML=h+'<span><i class="ln"></i>11월(집계 중)</span>';}
+
+/* dong grouped bars */
+function renderDongBars(){
+  const host=document.getElementById('dongBars');host.innerHTML='';
+  const ts=on(); const W=Math.max(host.clientWidth,300), bh=10, gap=2, rowH=ts.length*(bh+gap)+16, lw=58;
+  const H=DONGS.length*rowH+20;
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'동별 거래유형별 거래건수'},host);
+  const max=Math.max(...DONGS.flatMap(d=>ts.map(t=>sum(D[d][t])))); const step=max>1500?500:max>600?200:100; const nice=Math.ceil(max/step)*step;
+  const span=W-lw-44;
+  for(let v=0;v<=nice;v+=step){const x=lw+v/nice*span;el('line',{x1:x,x2:x,y1:14,y2:H,stroke:css('--grid')},svg);const t=el('text',{x,y:10,'text-anchor':'middle','font-size':10,class:'muted'},svg);t.textContent=fmt(v);}
+  DONGS.forEach((d,i)=>{
+    const y0=20+i*rowH; const sel=S.dong===d; const dim=S.dong!=="전체"&&!sel;
+    const nt=el('text',{x:0,y:y0+(ts.length*(bh+gap))/2+4,'font-size':12,'font-weight':sel?700:500},svg);nt.textContent=d;
+    ts.forEach((t,j)=>{const v=sum(D[d][t]);const w=v/nice*span;const y=y0+j*(bh+gap);
+      el('path',{d:`M${lw},${y} H${lw+w-3} Q${lw+w},${y} ${lw+w},${y+3} V${y+bh-3} Q${lw+w},${y+bh} ${lw+w-3},${y+bh} H${lw} Z`,fill:`var(${TV[t]})`,opacity:dim?.3:1},svg);
+      const vt=el('text',{x:lw+w+4,y:y+bh-1,'font-size':10,class:'muted'},svg);vt.textContent=fmt(v);});
+    const hit=el('rect',{x:0,y:y0-4,width:W,height:rowH,fill:'transparent',style:'cursor:pointer'},svg);
+    hit.onmousemove=e=>showTip(`<b>${d}</b> 1~11월 누적`+ts.map(t=>`<div class="tr"><span><i class="sw" style="background:var(${TV[t]})"></i>${t}</span><b>${fmt(sum(D[d][t]))}건</b></div>`).join('')+`<div style="color:var(--text-secondary);margin-top:4px">매매 거래 단지 ${D[d].apts}곳</div>`,e);
+    hit.onmouseleave=hideTip;hit.onclick=()=>{S.dong=sel?"전체":d;render();};
+  });
+}
+
+/* line chart */
+function renderLine(){
+  document.getElementById('lineTitle').textContent=`월별 거래건수 추이 · ${S.dong==="전체"?"영통구 전체":S.dong}`;
+  const host=document.getElementById('lineChart');host.innerHTML='';
+  const ts=on(); const W=Math.max(host.clientWidth,300),H=300,top=18,bot=26,left=40,right=46,ph=H-top-bot,pw=W-left-right;
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'월별 거래건수 추이'},host);
+  const data=ts.map(t=>({t,v:series(S.dong,t)}));
+  const max=Math.max(4,...data.flatMap(o=>o.v)); const raw=max/4; const mag=Math.pow(10,Math.floor(Math.log10(raw))); const st=Math.ceil(raw/mag)*mag; const nice=st*4;
+  const X=i=>left+i/(M-1)*pw, Y=v=>top+ph-v/nice*ph;
+  for(let v=0;v<=nice;v+=st){el('line',{x1:left,x2:W-right,y1:Y(v),y2:Y(v),stroke:css('--grid')},svg);const t=el('text',{x:left-6,y:Y(v)+3,'text-anchor':'end','font-size':10,class:'muted'},svg);t.textContent=fmt(v);}
+  // partial-month band
+  el('rect',{x:X(FULL-.5),y:top,width:X(M-1)-X(FULL-.5)+8,height:ph,fill:css('--grid'),opacity:.6},svg);
+  const pt=el('text',{x:X(M-1),y:top+10,'text-anchor':'middle','font-size':10,class:'muted'},svg);pt.textContent='집계 중';
+  for(let i=0;i<M;i++){const t=el('text',{x:X(i),y:H-8,'text-anchor':'middle','font-size':11,class:'muted'},svg);t.textContent=(i+1)+'월';}
+  data.forEach(o=>{
+    const c=`var(${TV[o.t]})`;
+    el('path',{d:o.v.slice(0,FULL).map((v,i)=>(i?'L':'M')+X(i)+','+Y(v)).join(' '),fill:'none',stroke:c,'stroke-width':2,'stroke-linejoin':'round'},svg);
+    el('path',{d:`M${X(FULL-1)},${Y(o.v[FULL-1])} L${X(M-1)},${Y(o.v[M-1])}`,fill:'none',stroke:c,'stroke-width':2,'stroke-dasharray':'4 4'},svg);
+    o.v.forEach((v,i)=>{if(i===M-1)el('circle',{cx:X(i),cy:Y(v),r:4,fill:css('--surface-1'),stroke:c,'stroke-width':2},svg);});
+    // 1-5 vs 6-10 average guides
+    const tr=trend(o.v);
+    el('line',{x1:X(0),x2:X(4),y1:Y(tr.a),y2:Y(tr.a),stroke:c,'stroke-width':1,'stroke-dasharray':'2 3',opacity:.8},svg);
+    el('line',{x1:X(5),x2:X(9),y1:Y(tr.b),y2:Y(tr.b),stroke:c,'stroke-width':1,'stroke-dasharray':'2 3',opacity:.8},svg);
+  });
+  // direct labels at Oct
+  const labs=data.map(o=>({t:o.t,y:Y(o.v[FULL-1])})).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<labs.length;i++)if(labs[i].y-labs[i-1].y<13)labs[i].y=labs[i-1].y+13;
+  labs.forEach(l=>{const t=el('text',{x:W-right+6,y:l.y+4,'font-size':11,'font-weight':600},svg);t.textContent=l.t;});
+  // crosshair
+  const cross=el('line',{y1:top,y2:top+ph,stroke:css('--text-secondary'),'stroke-width':1,opacity:0},svg);
+  const dots=data.map(o=>el('circle',{r:4,fill:`var(${TV[o.t]})`,stroke:css('--surface-1'),'stroke-width':2,opacity:0},svg));
+  const hit=el('rect',{x:left,y:top,width:pw,height:ph,fill:'transparent'},svg);
+  hit.onmousemove=e=>{const r=svg.getBoundingClientRect();const i=Math.max(0,Math.min(M-1,Math.round((e.clientX-r.left-left)/pw*(M-1))));
+    cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',1);
+    dots.forEach((d,k)=>{d.setAttribute('cx',X(i));d.setAttribute('cy',Y(data[k].v[i]));d.setAttribute('opacity',1);});
+    showTip(`<b>${i+1}월${i===M-1?' (집계 중)':''}</b>`+data.map(o=>`<div class="tr"><span><i class="sw" style="background:var(${TV[o.t]})"></i>${o.t}</span><b>${fmt(o.v[i])}건</b></div>`).join('')+
+      (i>0?`<div style="color:var(--text-secondary);margin-top:4px">전월 대비 ${data.map(o=>o.t+' '+((o.v[i]-o.v[i-1])>0?'+':'')+(o.v[i]-o.v[i-1])).join(' · ')}</div>`:''),e);};
+  hit.onmouseleave=()=>{hideTip();cross.setAttribute('opacity',0);dots.forEach(d=>d.setAttribute('opacity',0));};
+  const note=el('text',{x:left,y:H-0,'font-size':0},svg);
+}
+
+/* trend table with sparklines */
+function spark(arr,t){
+  const w=110,h=28,v=arr.slice(0,FULL),mx=Math.max(1,...v);
+  const pts=v.map((x,i)=>`${(i/(FULL-1)*(w-6)+3).toFixed(1)},${(h-3-x/mx*(h-6)).toFixed(1)}`);
+  const last=pts[pts.length-1].split(',');
+  return `<svg width="${w}" height="${h}" aria-hidden="true"><line x1="3" x2="${w-3}" y1="${h-3}" y2="${h-3}" stroke="var(--grid)"/><polyline points="${pts.join(' ')}" fill="none" stroke="var(${TV[t]})" stroke-width="2" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.5" fill="var(${TV[t]})"/></svg>`;
+}
+function renderTrend(){
+  const ts=on();
+  let h=`<thead><tr><th>법정동</th>${ts.map(t=>`<th><i class="sw" style="background:var(${TV[t]})"></i> ${t} (1~10월 흐름 · 증감)</th>`).join('')}</tr></thead><tbody>`;
+  ["전체",...DONGS].forEach(d=>{
+    h+=`<tr data-d="${d}" class="${d==="전체"?'total':''} ${S.dong===d&&d!=="전체"?'sel':''}"><td>${d==="전체"?'영통구 전체':d}</td>`;
+    ts.forEach(t=>{const a=series(d,t),tr=trend(a);
+      h+=`<td><div class="cellwrap">${spark(a,t)}<span class="pc"><span class="badge b-${tr.k}">${tr.label}</span><br><span style="color:var(--text-secondary)">${tr.a.toFixed(1)}→${tr.b.toFixed(1)}건/월 (${fp(tr.p)})</span></span></div></td>`;});
+    h+='</tr>';});
+  const tb=document.getElementById('trendTable');tb.innerHTML=h+'</tbody>';
+  tb.querySelectorAll('tr[data-d]').forEach(r=>r.onclick=()=>{S.dong=r.dataset.d;render();window.scrollTo({top:document.getElementById('lineChart').getBoundingClientRect().top+scrollY-120,behavior:'smooth'});});
+}
+
+/* heatmap */
+function renderHeat(){
+  hs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.hm));
+  const t=S.hm; const mx=Math.max(...DONGS.flatMap(d=>D[d][t].slice(0,FULL)));
+  const k=v=>Math.min(7,Math.floor(v/mx*7.999));
+  let h=`<thead><tr><th style="text-align:left">법정동</th>${Array.from({length:M},(_,i)=>`<th>${i+1}월</th>`).join('')}<th>합계</th></tr></thead><tbody>`;
+  DONGS.forEach(d=>{h+=`<tr><td class="nm">${d}</td>`;D[d][t].forEach((v,i)=>{const q=k(v);h+=`<td class="${i===M-1?'part':''}" data-d="${d}" data-i="${i}" style="background-color:var(--q${q});color:${q>=4?'#fff':'var(--text-primary)'}">${v}</td>`;});
+    h+=`<td style="font-weight:700">${fmt(sum(D[d][t]))}</td></tr>`;});
+  const tb=document.getElementById('hm');tb.innerHTML=h+'</tbody>';
+  tb.onmousemove=e=>{const c=e.target.closest('td[data-d]');if(!c)return hideTip();const d=c.dataset.d,i=+c.dataset.i,a=D[d][t];
+    showTip(`<b>${d} · ${t} · ${i+1}월${i===M-1?' (집계 중)':''}</b><div class="tr"><span>거래</span><b>${a[i]}건</b></div>${i?`<div class="tr"><span>전월 대비</span><b>${a[i]-a[i-1]>0?'+':''}${a[i]-a[i-1]}건</b></div>`:''}${t==="매매"&&D[d].med[i]!=null?`<div class="tr"><span>매매 중위가</span><b>${fmt(D[d].med[i])}만원</b></div>`:''}`,e);};
+  tb.onmouseleave=hideTip;
+}
+
+function render(){
+  ds.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===S.dong));
+  tc.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.types.has(b.dataset.t)));
+  legends();renderKpis();renderDongBars();renderLine();renderTrend();renderHeat();
+}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150);});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+render();
+</script>
+</body>
+</html>

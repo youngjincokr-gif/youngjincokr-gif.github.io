@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대구시 커피전문점 변화 대시보드 (2015–2020) | 광개토부동산</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --bg:#f6f6f4; --surface-1:#ffffff; --border:#e4e4e0; --grid:#ececea;
+  --text-primary:#191919; --text-secondary:#666666;
+  --accent-soft:#eef4fd; --sel:#191919;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --up:#2370cd; --down:#ec4647;
+  --q0:#f3f7fc; --q1:#cce3fd; --q2:#9dc8f7; --q3:#6aabf1; --q4:#338ced; --q5:#2370cd; --q6:#1757ac; --q7:#0e3d7e;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --bg:#111111; --surface-1:#191919; --border:#2e2e2e; --grid:#262626;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --accent-soft:#1c2a3d; --sel:#efefef;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --up:#519ced; --down:#eb6263;
+    --q0:#1f2328; --q1:#0e3d7e; --q2:#0f4a96; --q3:#1757ac; --q4:#2370cd; --q5:#338ced; --q6:#6aabf1; --q7:#b6d5f8;
+  }
+}
+*{box-sizing:border-box} body{margin:0}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 20px 48px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--text-secondary);font-weight:600}
+h1{font-size:26px;margin:4px 0;letter-spacing:-.02em}
+.sub{color:var(--text-secondary);margin:0}
+.brand{text-align:right;font-size:12px;color:var(--text-secondary)} .brand b{display:block;font-size:14px;color:var(--text-primary)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--surface-1);border:1px solid var(--border);
+  border-radius:12px;padding:12px 14px;margin-bottom:16px;position:sticky;top:0;z-index:50}
+.fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flabel{font-size:12px;color:var(--text-secondary)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13px;background:transparent;color:var(--text-primary);border:0;padding:6px 11px;cursor:pointer;font-variant-numeric:tabular-nums}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed="true"]{background:var(--text-primary);color:var(--surface-1)}
+.play{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);border-radius:8px;padding:6px 12px;cursor:pointer}
+select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-1);color:var(--text-primary)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .k{font-size:12px;color:var(--text-secondary)}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:14px;font-weight:500;color:var(--text-secondary);margin-left:2px}
+.kpi .d{font-size:12px;color:var(--text-secondary);margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;min-width:0;margin-bottom:16px}
+.grid2 .card{margin-bottom:0}
+.card h2{font-size:16px;margin:0 0 2px} .card .desc{font-size:12px;color:var(--text-secondary);margin:0 0 12px}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+svg text{fill:var(--text-primary);font-family:inherit} svg .muted{fill:var(--text-secondary)}
+.headbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.ramp{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary)}
+.ramp i{width:18px;height:10px;display:inline-block;border-radius:2px}
+.hm-scroll{max-height:640px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+table.hm{border-collapse:separate;border-spacing:2px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.hm th{position:sticky;top:0;background:var(--surface-1);z-index:2;font-weight:600;color:var(--text-secondary);padding:6px 4px;cursor:pointer;white-space:nowrap}
+.hm th.on{color:var(--text-primary);box-shadow:inset 0 -2px 0 var(--sel)}
+.hm td{padding:0;height:24px;text-align:center;border-radius:4px}
+.hm td.nm{text-align:left;padding:0 8px;white-space:nowrap;position:sticky;left:0;background:var(--surface-1);z-index:1}
+.hm td.gu{text-align:left;padding:0 6px;white-space:nowrap;color:var(--text-secondary)}
+.hm td.cell{cursor:default;min-width:46px}
+.hm td.cell.on{outline:2px solid var(--sel);outline-offset:-2px}
+.hm td.chg{min-width:64px;text-align:right;padding-right:8px;color:var(--text-secondary)}
+.hm tr.grp td{padding-top:10px;font-weight:700;font-size:12px;height:auto;background:transparent;text-align:left}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);
+  box-shadow:0 6px 20px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12px;z-index:1000;opacity:0;transition:opacity .1s;max-width:260px}
+#tip .tr{display:flex;gap:14px;justify-content:space-between;align-items:center} #tip .tr span{display:inline-flex;gap:6px;align-items:center}
+footer{font-size:12px;color:var(--text-secondary);margin-top:8px;line-height:1.7}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}h1{font-size:22px}.brand{text-align:left}.filters{position:static}}
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+<a href="index.html" style="display:inline-block;font-size:13px;font-weight:600;color:var(--text-primary);text-decoration:none;border:1px solid var(--border);background:var(--surface-1);border-radius:999px;padding:5px 12px;margin-bottom:14px">← 광개토부동산 홈</a>
+
+<header class="top">
+  <div>
+    <div class="eyebrow">상권 분석 · 대구광역시 행정동 142곳</div>
+    <h1>커피전문점 분포 변화 대시보드 2015–2020</h1>
+    <p class="sub">연도를 바꾸면 모든 차트가 그 해 기준으로 바뀝니다. ▶ 재생으로 6년 변화를 차례로 볼 수 있습니다.</p>
+  </div>
+  <div class="brand"><b>광개토부동산</b>상가 · 점포 중개 상담 010-8940-2714</div>
+</header>
+
+<div class="filters">
+  <div class="fgroup"><span class="flabel">기준 연도</span><div class="seg" id="yearSeg"></div>
+    <button class="play" id="playBtn" aria-label="연도 자동 재생">▶ 재생</button></div>
+  <div class="fgroup"><span class="flabel">비교 기준</span>
+    <select id="baseSel"></select></div>
+  <div class="fgroup"><span class="flabel">구·군</span><select id="guSel"></select></div>
+</div>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="grid2">
+  <div class="card">
+    <h2>연도별 커피전문점 수 (구·군 누적)</h2>
+    <p class="desc">막대 전체 높이는 대구시 합계, 색 구간은 구·군별 점포 수입니다. 막대를 누르면 그 연도로 바뀝니다.</p>
+    <div class="legend" id="guLegend"></div>
+    <div id="stackChart"></div>
+  </div>
+  <div class="card">
+    <h2 id="guBarTitle">구·군별 점포 수와 증가율</h2>
+    <p class="desc" id="guBarDesc"></p>
+    <div id="guBars"></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="headbar">
+    <div>
+      <h2>행정동 × 연도 히트맵</h2>
+      <p class="desc">색이 진할수록 점포가 많습니다. 어느 동에 커피전문점이 늘고 모였는지 한눈에 비교할 수 있습니다. 열 제목을 누르면 그 연도로 바뀝니다.</p>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="ramp" id="ramp"></div>
+      <select id="sortSel" aria-label="정렬">
+        <option value="gu">구·군별 묶음</option>
+        <option value="val">기준 연도 점포 많은 순</option>
+        <option value="chg">증가 수 많은 순</option>
+        <option value="rate">증가율 높은 순(2015년 10곳 이상)</option>
+      </select>
+    </div>
+  </div>
+  <div class="hm-scroll"><table class="hm" id="hm"></table></div>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <h2 id="topTitle">점포 수 상위 15개 동</h2>
+    <p class="desc">진한 막대는 기준 연도, 옅은 막대는 비교 기준 연도 점포 수입니다.</p>
+    <div class="legend"><span><i class="sw" style="background:var(--q5)"></i><b id="lgY"></b></span><span><i class="sw" style="background:var(--q2)"></i><b id="lgB"></b></span></div>
+    <div id="topChart"></div>
+  </div>
+  <div class="card">
+    <h2 id="chgTitle">증감 상위·하위 행정동</h2>
+    <p class="desc">비교 기준 연도 대비 점포 수 증감입니다. 오른쪽(파랑)은 증가, 왼쪽(빨강)은 감소입니다.</p>
+    <div id="chgChart"></div>
+  </div>
+</section>
+
+<footer>
+  자료: 대구광역시 행정동별 커피전문점 수 시계열(2015–2020), 자료 기준일 2022-06-30 · 행정동 142곳 · 구·군은 행정동 코드 앞 5자리로 분류.<br>
+  달성군은 읍·면 단위이며, 2023년 편입된 군위군은 포함되어 있지 않습니다. 2016년 증가 후 2017년 감소는 원자료 그대로이며 원인은 자료에 나와 있지 않습니다.
+</footer>
+</div><div id="tip"></div></div>
+
+<script>
+const DATA=[{"cd": "22010540", "gu": "중구", "nm": "삼덕동", "v": [44, 97, 71, 91, 135, 169]}, {"cd": "22010560", "gu": "중구", "nm": "성내1동", "v": [146, 223, 173, 177, 274, 278]}, {"cd": "22010590", "gu": "중구", "nm": "성내2동", "v": [58, 112, 92, 106, 155, 194]}, {"cd": "22010610", "gu": "중구", "nm": "성내3동", "v": [11, 15, 13, 18, 23, 32]}, {"cd": "22010620", "gu": "중구", "nm": "대신동", "v": [21, 44, 35, 34, 35, 43]}, {"cd": "22010640", "gu": "중구", "nm": "남산1동", "v": [20, 26, 27, 25, 28, 28]}, {"cd": "22010650", "gu": "중구", "nm": "남산2동", "v": [13, 13, 20, 21, 26, 44]}, {"cd": "22010660", "gu": "중구", "nm": "남산3동", "v": [4, 5, 6, 12, 12, 24]}, {"cd": "22010670", "gu": "중구", "nm": "남산4동", "v": [10, 13, 17, 21, 20, 19]}, {"cd": "22010680", "gu": "중구", "nm": "대봉1동", "v": [19, 40, 42, 50, 55, 76]}, {"cd": "22010690", "gu": "중구", "nm": "대봉2동", "v": [6, 5, 8, 10, 12, 15]}, {"cd": "22010700", "gu": "중구", "nm": "동인동", "v": [22, 26, 28, 31, 39, 64]}, {"cd": "22020510", "gu": "동구", "nm": "신암1동", "v": [15, 17, 16, 18, 21, 16]}, {"cd": "22020520", "gu": "동구", "nm": "신암2동", "v": [11, 14, 14, 15, 16, 20]}, {"cd": "22020530", "gu": "동구", "nm": "신암3동", "v": [5, 7, 5, 6, 6, 10]}, {"cd": "22020540", "gu": "동구", "nm": "신암4동", "v": [15, 26, 19, 24, 33, 34]}, {"cd": "22020550", "gu": "동구", "nm": "신암5동", "v": [9, 13, 10, 11, 13, 15]}, {"cd": "22020560", "gu": "동구", "nm": "신천1·2동", "v": [12, 17, 18, 19, 20, 17]}, {"cd": "22020580", "gu": "동구", "nm": "신천3동", "v": [18, 24, 26, 25, 27, 26]}, {"cd": "22020590", "gu": "동구", "nm": "신천4동", "v": [22, 27, 37, 48, 57, 52]}, {"cd": "22020600", "gu": "동구", "nm": "효목1동", "v": [18, 29, 26, 26, 28, 34]}, {"cd": "22020610", "gu": "동구", "nm": "효목2동", "v": [12, 18, 19, 21, 21, 19]}, {"cd": "22020620", "gu": "동구", "nm": "도평동", "v": [2, 3, 2, 2, 2, 2]}, {"cd": "22020630", "gu": "동구", "nm": "불로·봉무동", "v": [38, 43, 42, 49, 53, 61]}, {"cd": "22020650", "gu": "동구", "nm": "지저동", "v": [4, 11, 11, 13, 13, 12]}, {"cd": "22020660", "gu": "동구", "nm": "동촌동", "v": [12, 18, 16, 16, 16, 15]}, {"cd": "22020680", "gu": "동구", "nm": "방촌동", "v": [14, 21, 18, 20, 19, 19]}, {"cd": "22020690", "gu": "동구", "nm": "해안동", "v": [16, 19, 12, 14, 14, 13]}, {"cd": "22020710", "gu": "동구", "nm": "공산동", "v": [35, 62, 55, 57, 58, 69]}, {"cd": "22020730", "gu": "동구", "nm": "안심1동", "v": [39, 54, 38, 42, 43, 49]}, {"cd": "22020740", "gu": "동구", "nm": "안심2동", "v": [3, 7, 8, 12, 12, 13]}, {"cd": "22020760", "gu": "동구", "nm": "안심3동", "v": [15, 20, 15, 17, 18, 21]}, {"cd": "22020770", "gu": "동구", "nm": "안심4동", "v": [17, 19, 18, 24, 26, 32]}, {"cd": "22020780", "gu": "동구", "nm": "혁신동", "v": [17, 25, 29, 36, 37, 33]}, {"cd": "22030510", "gu": "서구", "nm": "내당1동", "v": [6, 12, 10, 10, 11, 10]}, {"cd": "22030520", "gu": "서구", "nm": "내당2·3동", "v": [11, 9, 10, 9, 9, 7]}, {"cd": "22030530", "gu": "서구", "nm": "내당4동", "v": [25, 30, 28, 28, 28, 31]}, {"cd": "22030540", "gu": "서구", "nm": "비산1동", "v": [2, 2, 4, 5, 5, 8]}, {"cd": "22030550", "gu": "서구", "nm": "비산2·3동", "v": [17, 18, 14, 17, 17, 26]}, {"cd": "22030560", "gu": "서구", "nm": "비산4동", "v": [5, 5, 6, 6, 6, 9]}, {"cd": "22030570", "gu": "서구", "nm": "비산5동", "v": [20, 22, 23, 25, 25, 28]}, {"cd": "22030580", "gu": "서구", "nm": "비산6동", "v": [7, 8, 7, 8, 8, 10]}, {"cd": "22030590", "gu": "서구", "nm": "비산7동", "v": [72, 94, 97, 102, 102, 107]}, {"cd": "22030600", "gu": "서구", "nm": "평리1동", "v": [5, 6, 6, 7, 7, 9]}, {"cd": "22030610", "gu": "서구", "nm": "평리2동", "v": [5, 7, 7, 8, 8, 10]}, {"cd": "22030620", "gu": "서구", "nm": "평리3동", "v": [20, 24, 24, 27, 28, 29]}, {"cd": "22030630", "gu": "서구", "nm": "평리4동", "v": [18, 23, 19, 21, 21, 27]}, {"cd": "22030640", "gu": "서구", "nm": "평리5동", "v": [7, 9, 5, 5, 5, 3]}, {"cd": "22030650", "gu": "서구", "nm": "평리6동", "v": [7, 7, 7, 9, 9, 8]}, {"cd": "22030660", "gu": "서구", "nm": "상중이동", "v": [18, 22, 23, 23, 23, 26]}, {"cd": "22030680", "gu": "서구", "nm": "원대동", "v": [13, 14, 13, 15, 15, 18]}, {"cd": "22040510", "gu": "남구", "nm": "이천동", "v": [5, 11, 15, 15, 15, 22]}, {"cd": "22040530", "gu": "남구", "nm": "봉덕1동", "v": [14, 27, 24, 26, 27, 33]}, {"cd": "22040540", "gu": "남구", "nm": "봉덕2동", "v": [11, 18, 18, 20, 20, 26]}, {"cd": "22040550", "gu": "남구", "nm": "봉덕3동", "v": [10, 22, 22, 25, 25, 35]}, {"cd": "22040560", "gu": "남구", "nm": "대명1동", "v": [6, 9, 14, 16, 17, 22]}, {"cd": "22040570", "gu": "남구", "nm": "대명2동", "v": [31, 45, 35, 38, 46, 36]}, {"cd": "22040580", "gu": "남구", "nm": "대명3동", "v": [19, 34, 34, 41, 46, 40]}, {"cd": "22040590", "gu": "남구", "nm": "대명4동", "v": [16, 19, 16, 16, 20, 22]}, {"cd": "22040600", "gu": "남구", "nm": "대명5동", "v": [21, 33, 29, 35, 40, 41]}, {"cd": "22040610", "gu": "남구", "nm": "대명6동", "v": [8, 13, 14, 16, 16, 23]}, {"cd": "22040640", "gu": "남구", "nm": "대명9동", "v": [24, 38, 39, 45, 48, 61]}, {"cd": "22040650", "gu": "남구", "nm": "대명10동", "v": [9, 11, 10, 13, 13, 18]}, {"cd": "22040660", "gu": "남구", "nm": "대명11동", "v": [16, 11, 12, 13, 16, 18]}, {"cd": "22050510", "gu": "북구", "nm": "고성동", "v": [5, 6, 5, 6, 10, 16]}, {"cd": "22050520", "gu": "북구", "nm": "칠성동", "v": [36, 64, 47, 63, 79, 93]}, {"cd": "22050550", "gu": "북구", "nm": "침산1동", "v": [5, 6, 7, 9, 10, 13]}, {"cd": "22050560", "gu": "북구", "nm": "침산2동", "v": [7, 10, 12, 12, 15, 18]}, {"cd": "22050570", "gu": "북구", "nm": "침산3동", "v": [11, 16, 11, 14, 16, 21]}, {"cd": "22050610", "gu": "북구", "nm": "산격1동", "v": [4, 5, 5, 7, 8, 11]}, {"cd": "22050620", "gu": "북구", "nm": "산격2동", "v": [14, 40, 31, 38, 46, 68]}, {"cd": "22050630", "gu": "북구", "nm": "산격3동", "v": [66, 80, 46, 49, 57, 78]}, {"cd": "22050640", "gu": "북구", "nm": "산격4동", "v": [7, 8, 11, 11, 12, 15]}, {"cd": "22050650", "gu": "북구", "nm": "복현1동", "v": [12, 15, 15, 15, 19, 31]}, {"cd": "22050660", "gu": "북구", "nm": "복현2동", "v": [12, 15, 14, 18, 21, 30]}, {"cd": "22050700", "gu": "북구", "nm": "검단동", "v": [4, 4, 3, 3, 3, 4]}, {"cd": "22050710", "gu": "북구", "nm": "무태조야동", "v": [16, 26, 24, 24, 24, 33]}, {"cd": "22050740", "gu": "북구", "nm": "태전2동", "v": [14, 21, 25, 28, 28, 39]}, {"cd": "22050750", "gu": "북구", "nm": "관문동", "v": [11, 19, 26, 34, 34, 47]}, {"cd": "22050760", "gu": "북구", "nm": "읍내동", "v": [24, 25, 28, 32, 32, 46]}, {"cd": "22050770", "gu": "북구", "nm": "관음동", "v": [14, 15, 15, 15, 15, 25]}, {"cd": "22050780", "gu": "북구", "nm": "태전1동", "v": [23, 46, 43, 47, 48, 56]}, {"cd": "22050790", "gu": "북구", "nm": "구암동", "v": [19, 28, 29, 37, 39, 38]}, {"cd": "22050810", "gu": "북구", "nm": "노원동", "v": [27, 32, 32, 35, 37, 49]}, {"cd": "22050820", "gu": "북구", "nm": "동천동", "v": [47, 58, 48, 60, 60, 49]}, {"cd": "22050830", "gu": "북구", "nm": "국우동", "v": [29, 32, 32, 36, 36, 55]}, {"cd": "22050840", "gu": "북구", "nm": "대현동", "v": [23, 37, 38, 45, 45, 59]}, {"cd": "22060510", "gu": "수성구", "nm": "범어1동", "v": [30, 51, 56, 55, 56, 67]}, {"cd": "22060520", "gu": "수성구", "nm": "범어2동", "v": [16, 27, 23, 34, 37, 50]}, {"cd": "22060530", "gu": "수성구", "nm": "범어3동", "v": [20, 24, 31, 36, 37, 55]}, {"cd": "22060540", "gu": "수성구", "nm": "범어4동", "v": [22, 38, 24, 28, 30, 61]}, {"cd": "22060550", "gu": "수성구", "nm": "만촌1동", "v": [20, 28, 37, 44, 46, 49]}, {"cd": "22060560", "gu": "수성구", "nm": "만촌2동", "v": [12, 22, 23, 25, 26, 32]}, {"cd": "22060570", "gu": "수성구", "nm": "만촌3동", "v": [22, 37, 28, 30, 32, 55]}, {"cd": "22060580", "gu": "수성구", "nm": "수성1가동", "v": [18, 22, 18, 19, 20, 30]}, {"cd": "22060590", "gu": "수성구", "nm": "수성2·3가동", "v": [18, 25, 25, 29, 30, 40]}, {"cd": "22060600", "gu": "수성구", "nm": "수성4가동", "v": [11, 16, 19, 22, 24, 20]}, {"cd": "22060610", "gu": "수성구", "nm": "황금1동", "v": [11, 18, 17, 20, 21, 28]}, {"cd": "22060620", "gu": "수성구", "nm": "황금2동", "v": [15, 19, 26, 26, 29, 40]}, {"cd": "22060630", "gu": "수성구", "nm": "중동", "v": [9, 19, 21, 25, 26, 26]}, {"cd": "22060640", "gu": "수성구", "nm": "상동", "v": [17, 33, 34, 42, 46, 53]}, {"cd": "22060650", "gu": "수성구", "nm": "파동", "v": [7, 14, 9, 13, 13, 17]}, {"cd": "22060660", "gu": "수성구", "nm": "두산동", "v": [36, 51, 55, 65, 66, 86]}, {"cd": "22060670", "gu": "수성구", "nm": "지산1동", "v": [24, 38, 45, 50, 54, 73]}, {"cd": "22060680", "gu": "수성구", "nm": "지산2동", "v": [11, 16, 18, 19, 21, 27]}, {"cd": "22060690", "gu": "수성구", "nm": "범물1동", "v": [13, 19, 20, 20, 20, 21]}, {"cd": "22060700", "gu": "수성구", "nm": "범물2동", "v": [17, 24, 22, 25, 25, 29]}, {"cd": "22060710", "gu": "수성구", "nm": "고산1동", "v": [40, 55, 51, 56, 56, 68]}, {"cd": "22060720", "gu": "수성구", "nm": "고산2동", "v": [19, 38, 41, 49, 53, 76]}, {"cd": "22060730", "gu": "수성구", "nm": "고산3동", "v": [20, 23, 16, 17, 19, 26]}, {"cd": "22070550", "gu": "달서구", "nm": "두류3동", "v": [12, 22, 21, 24, 25, 28]}, {"cd": "22070560", "gu": "달서구", "nm": "본리동", "v": [14, 19, 16, 19, 24, 18]}, {"cd": "22070570", "gu": "달서구", "nm": "감삼동", "v": [35, 39, 34, 36, 43, 42]}, {"cd": "22070580", "gu": "달서구", "nm": "죽전동", "v": [14, 20, 20, 22, 22, 21]}, {"cd": "22070590", "gu": "달서구", "nm": "장기동", "v": [7, 16, 13, 12, 22, 15]}, {"cd": "22070600", "gu": "달서구", "nm": "이곡1동", "v": [18, 29, 24, 27, 28, 23]}, {"cd": "22070610", "gu": "달서구", "nm": "신당동", "v": [73, 93, 78, 94, 97, 91]}, {"cd": "22070630", "gu": "달서구", "nm": "월성2동", "v": [7, 8, 8, 6, 6, 12]}, {"cd": "22070650", "gu": "달서구", "nm": "상인1동", "v": [37, 53, 43, 48, 51, 41]}, {"cd": "22070660", "gu": "달서구", "nm": "상인2동", "v": [21, 33, 28, 33, 37, 36]}, {"cd": "22070670", "gu": "달서구", "nm": "상인3동", "v": [11, 16, 13, 14, 14, 9]}, {"cd": "22070680", "gu": "달서구", "nm": "도원동", "v": [20, 32, 27, 29, 30, 25]}, {"cd": "22070690", "gu": "달서구", "nm": "송현1동", "v": [17, 25, 23, 30, 32, 34]}, {"cd": "22070700", "gu": "달서구", "nm": "송현2동", "v": [30, 32, 30, 34, 38, 35]}, {"cd": "22070710", "gu": "달서구", "nm": "본동", "v": [13, 20, 19, 20, 24, 30]}, {"cd": "22070720", "gu": "달서구", "nm": "용산1동", "v": [25, 30, 27, 34, 37, 33]}, {"cd": "22070730", "gu": "달서구", "nm": "용산2동", "v": [8, 14, 14, 16, 15, 13]}, {"cd": "22070740", "gu": "달서구", "nm": "이곡2동", "v": [9, 16, 12, 14, 14, 14]}, {"cd": "22070750", "gu": "달서구", "nm": "성당동", "v": [27, 38, 35, 36, 38, 40]}, {"cd": "22070760", "gu": "달서구", "nm": "두류1·2동", "v": [23, 30, 29, 33, 34, 37]}, {"cd": "22070770", "gu": "달서구", "nm": "월성1동", "v": [9, 20, 27, 39, 38, 53]}, {"cd": "22070780", "gu": "달서구", "nm": "진천동", "v": [40, 65, 71, 83, 84, 96]}, {"cd": "22070790", "gu": "달서구", "nm": "유천동", "v": [7, 12, 19, 26, 26, 34]}, {"cd": "22510110", "gu": "달성군", "nm": "화원읍", "v": [22, 36, 32, 41, 40, 58]}, {"cd": "22510120", "gu": "달성군", "nm": "논공읍", "v": [12, 15, 15, 16, 20, 26]}, {"cd": "22510130", "gu": "달성군", "nm": "다사읍", "v": [30, 54, 62, 77, 82, 125]}, {"cd": "22510140", "gu": "달성군", "nm": "유가읍", "v": [6, 18, 29, 36, 36, 49]}, {"cd": "22510150", "gu": "달성군", "nm": "옥포읍", "v": [5, 12, 12, 13, 14, 17]}, {"cd": "22510160", "gu": "달성군", "nm": "현풍읍", "v": [16, 32, 37, 50, 50, 68]}, {"cd": "22510310", "gu": "달성군", "nm": "가창면", "v": [13, 26, 25, 28, 28, 38]}, {"cd": "22510320", "gu": "달성군", "nm": "하빈면", "v": [5, 9, 9, 11, 11, 11]}, {"cd": "22510360", "gu": "달성군", "nm": "구지면", "v": [8, 14, 22, 25, 25, 38]}];
+const YEARS=[2015,2016,2017,2018,2019,2020];
+const GUS=["중구","동구","서구","남구","북구","수성구","달서구","달성군"];
+const GV={}; GUS.forEach((g,i)=>GV[g]=`--s${i+1}`);
+const root=document.querySelector('.viz-root'); const css=v=>getComputedStyle(root).getPropertyValue(v).trim();
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>n.toLocaleString('ko-KR'); const sgn=n=>(n>0?'+':'')+fmt(n);
+const pct=(a,b)=>b?((a-b)/b*100):null; const fp=p=>p==null?'-':(p>0?'+':'')+p.toFixed(1)+'%';
+const S={y:2020,b:2015,gu:"전체",sort:"gu"};
+const yi=y=>YEARS.indexOf(y);
+const tip=document.getElementById('tip');
+const showTip=(h,e)=>{tip.innerHTML=h;tip.style.opacity=1;const w=tip.offsetWidth,hh=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tip.style.left=x+'px';tip.style.top=y+'px';};
+const hideTip=()=>tip.style.opacity=0;
+const rows=()=>S.gu==="전체"?DATA:DATA.filter(d=>d.gu===S.gu);
+const guSum=(g,y)=>DATA.filter(d=>d.gu===g).reduce((s,d)=>s+d.v[yi(y)],0);
+
+/* controls */
+const ys=document.getElementById('yearSeg');
+YEARS.forEach(y=>{const b=document.createElement('button');b.textContent=y;b.dataset.y=y;b.onclick=()=>{stop();S.y=y;render();};ys.appendChild(b);});
+const bs=document.getElementById('baseSel');YEARS.forEach(y=>bs.add(new Option(y+'년',y)));bs.onchange=()=>{S.b=+bs.value;render();};
+const gs=document.getElementById('guSel');["전체",...GUS].forEach(g=>gs.add(new Option(g,g)));gs.onchange=()=>{S.gu=gs.value;render();};
+document.getElementById('sortSel').onchange=e=>{S.sort=e.target.value;renderHeat();};
+let timer=null;const pb=document.getElementById('playBtn');
+function stop(){if(timer){clearInterval(timer);timer=null;pb.textContent='▶ 재생';}}
+pb.onclick=()=>{if(timer)return stop();pb.textContent='■ 정지';S.y=2015;render();timer=setInterval(()=>{if(S.y>=2020)return stop();S.y++;render();},1200);};
+
+/* KPIs */
+function renderKpis(){
+  const r=rows(); const t=r.reduce((s,d)=>s+d.v[yi(S.y)],0);
+  const prev=S.y>2015?r.reduce((s,d)=>s+d.v[yi(S.y)-1],0):null;
+  const base=r.reduce((s,d)=>s+d.v[yi(S.b)],0);
+  const top=[...r].sort((a,b)=>b.v[yi(S.y)]-a.v[yi(S.y)])[0];
+  const avg=t/r.length;
+  const lab=S.gu==="전체"?"대구시":S.gu;
+  document.getElementById('kpis').innerHTML=`
+  <div class="kpi"><div class="k">${S.y}년 ${lab} 커피전문점</div><div class="v">${fmt(t)}<small>곳</small></div><div class="d">행정동 평균 ${avg.toFixed(1)}곳 (${r.length}개 동)</div></div>
+  <div class="kpi"><div class="k">전년 대비</div><div class="v">${prev==null?'-':sgn(t-prev)}<small>${prev==null?'':'곳'}</small></div><div class="d">${prev==null?'2015년은 첫 해입니다':fp(pct(t,prev))+' ('+(S.y-1)+'년 '+fmt(prev)+'곳)'}</div></div>
+  <div class="kpi"><div class="k">${S.b}년 대비</div><div class="v">${S.b===S.y?'-':sgn(t-base)}<small>${S.b===S.y?'':'곳'}</small></div><div class="d">${S.b===S.y?'비교 기준 연도를 바꿔 보세요':fp(pct(t,base))}</div></div>
+  <div class="kpi"><div class="k">${S.y}년 최다 행정동</div><div class="v" style="font-size:24px">${esc(top.nm)}</div><div class="d">${top.gu} · ${fmt(top.v[yi(S.y)])}곳</div></div>`;
+}
+
+/* stacked columns */
+function renderStack(){
+  document.getElementById('guLegend').innerHTML=GUS.map(g=>`<span><i class="sw" style="background:var(${GV[g]})"></i>${g}</span>`).join('');
+  const host=document.getElementById('stackChart');host.innerHTML='';
+  const W=Math.max(host.clientWidth,300),H=300,top=24,bot=26,left=40,ph=H-top-bot;
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'연도별 구군 누적 커피전문점 수'},host);
+  const tot=YEARS.map(y=>DATA.reduce((s,d)=>s+d.v[yi(y)],0)); const nice=Math.ceil(Math.max(...tot)/1000)*1000;
+  for(let t=0;t<=nice;t+=1000){const y=top+ph-t/nice*ph;el('line',{x1:left,x2:W,y1:y,y2:y,stroke:css('--grid')},svg);const tx=el('text',{x:left-6,y:y+3,'text-anchor':'end','font-size':10,class:'muted'},svg);tx.textContent=fmt(t);}
+  const gw=(W-left)/YEARS.length,bw=Math.min(52,gw*.6);
+  YEARS.forEach((yr,i)=>{
+    const x=left+gw*i+(gw-bw)/2; let yb=top+ph; const on=yr===S.y;
+    const gHi=S.gu!=="전체";
+    GUS.forEach((g,k)=>{const v=guSum(g,yr);const h=v/nice*ph;const isTop=k===GUS.length-1;
+      const r=el('rect',{x,y:yb-h+(k?0:0),width:bw,height:Math.max(h-2,0.5),rx:isTop?4:1,fill:`var(${GV[g]})`,opacity:(on?1:.45)*(gHi&&g!==S.gu?.3:1)},svg);
+      yb-=h;});
+    const lt=el('text',{x:x+bw/2,y:yb-6,'text-anchor':'middle','font-size':11,'font-weight':on?700:500},svg);lt.textContent=fmt(tot[i]);
+    const xl=el('text',{x:x+bw/2,y:H-8,'text-anchor':'middle','font-size':12,'font-weight':on?700:400,class:on?'':'muted'},svg);xl.textContent=yr;
+    const hit=el('rect',{x:left+gw*i,y:top,width:gw,height:ph+bot,fill:'transparent',style:'cursor:pointer'},svg);
+    hit.onmousemove=e=>showTip(`<b>${yr}년 · 합계 ${fmt(tot[i])}곳</b>`+[...GUS].reverse().map(g=>`<div class="tr"><span><i class="sw" style="background:var(${GV[g]})"></i>${g}</span><b>${fmt(guSum(g,yr))}</b></div>`).join(''),e);
+    hit.onmouseleave=hideTip; hit.onclick=()=>{stop();S.y=yr;render();};
+  });
+}
+
+/* gu bars */
+function renderGuBars(){
+  document.getElementById('guBarTitle').textContent=`${S.y}년 구·군별 점포 수`;
+  document.getElementById('guBarDesc').textContent=`막대 끝 숫자는 점포 수, 오른쪽은 ${S.b}년 대비 증가율입니다. 막대를 누르면 그 구·군만 걸러 봅니다.`;
+  const host=document.getElementById('guBars');host.innerHTML='';
+  const list=GUS.map(g=>({g,v:guSum(g,S.y),b:guSum(g,S.b)})).sort((a,b)=>b.v-a.v);
+  const W=Math.max(host.clientWidth,300),rowH=34,H=list.length*rowH+4,lw=56,rw=70;
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'구군별 점포 수'},host);
+  const max=Math.max(...list.map(o=>Math.max(o.v,o.b)));const span=W-lw-rw-40;
+  list.forEach((o,i)=>{
+    const y=i*rowH+6,bh=20;const w=o.v/max*span;const sel=S.gu===o.g;
+    const t=el('text',{x:0,y:y+bh/2+4,'font-size':12,'font-weight':sel?700:500},svg);t.textContent=o.g;
+    el('path',{d:`M${lw},${y} H${lw+w-4} Q${lw+w},${y} ${lw+w},${y+4} V${y+bh-4} Q${lw+w},${y+bh} ${lw+w-4},${y+bh} H${lw} Z`,fill:`var(${GV[o.g]})`,opacity:S.gu==="전체"||sel?1:.3},svg);
+    const bx=lw+o.b/max*span; if(S.b!==S.y) el('line',{x1:bx,x2:bx,y1:y-3,y2:y+bh+3,stroke:css('--text-primary'),'stroke-width':2},svg);
+    const vt=el('text',{x:lw+w+6,y:y+bh/2+4,'font-size':12,'font-weight':600},svg);vt.textContent=fmt(o.v);
+    const p=pct(o.v,o.b); const pt=el('text',{x:W-2,y:y+bh/2+4,'text-anchor':'end','font-size':12,'font-weight':600},svg);
+    pt.textContent=S.b===S.y?'-':fp(p); pt.style.fill=S.b===S.y?css('--text-secondary'):(p>=0?css('--up'):css('--down'));
+    const hit=el('rect',{x:0,y:y-6,width:W,height:rowH,fill:'transparent',style:'cursor:pointer'},svg);
+    hit.onmousemove=e=>showTip(`<b>${o.g}</b><div class="tr"><span>${S.y}년</span><b>${fmt(o.v)}곳</b></div><div class="tr"><span>${S.b}년 (검은 눈금)</span><b>${fmt(o.b)}곳</b></div><div class="tr"><span>증감</span><b>${sgn(o.v-o.b)} (${fp(p)})</b></div>`,e);
+    hit.onmouseleave=hideTip; hit.onclick=()=>{S.gu=sel?"전체":o.g;gs.value=S.gu;render();};
+  });
+}
+
+/* heatmap */
+const BINS=[0,5,10,20,30,45,70,100];
+const binVar=v=>{let k=0;BINS.forEach((b,i)=>{if(v>=b)k=i;});return `--q${k}`;};
+function renderHeat(){
+  document.getElementById('ramp').innerHTML='적음 '+BINS.map((b,i)=>`<i title="${b}곳 이상" style="background:var(--q${i})"></i>`).join('')+' 많음 <span style="margin-left:4px">(0·5·10·20·30·45·70·100곳~)</span>';
+  let r=[...rows()];const Y=yi(S.y),B=yi(S.b);
+  const chg=d=>d.v[Y]-d.v[B];
+  if(S.sort==="val")r.sort((a,b)=>b.v[Y]-a.v[Y]);
+  else if(S.sort==="chg")r.sort((a,b)=>chg(b)-chg(a));
+  else if(S.sort==="rate")r=r.filter(d=>d.v[B]>=10).sort((a,b)=>pct(b.v[Y],b.v[B])-pct(a.v[Y],a.v[B]));
+  else r.sort((a,b)=>GUS.indexOf(a.gu)-GUS.indexOf(b.gu)||b.v[Y]-a.v[Y]);
+  const grouped=S.sort==="gu";
+  let h=`<thead><tr><th style="text-align:left;left:0;z-index:3">행정동</th>${grouped?'':'<th style="text-align:left">구·군</th>'}${YEARS.map(y=>`<th data-y="${y}" class="${y===S.y?'on':''}">${y}</th>`).join('')}<th style="text-align:right">${S.b}→${S.y}</th></tr></thead><tbody>`;
+  let last=null;
+  r.forEach(d=>{
+    if(grouped&&d.gu!==last){last=d.gu;const s=guSum(d.gu,S.y);h+=`<tr class="grp"><td class="nm" colspan="1"><i class="sw" style="background:var(${GV[d.gu]})"></i> ${d.gu}</td><td colspan="${YEARS.length+1}" style="color:var(--text-secondary);font-weight:500">${S.y}년 ${fmt(s)}곳</td></tr>`;}
+    h+=`<tr><td class="nm">${esc(d.nm)}</td>${grouped?'':`<td class="gu">${d.gu}</td>`}`;
+    d.v.forEach((v,i)=>{const k=binVar(v);const dark=+k.slice(3)>=4;
+      h+=`<td class="cell${i===Y?' on':''}" data-cd="${d.cd}" data-i="${i}" style="background:var(${k});color:${dark?'#fff':'var(--text-primary)'}">${v}</td>`;});
+    const c=chg(d);h+=`<td class="chg" style="color:${c>0?'var(--up)':c<0?'var(--down)':'var(--text-secondary)'}">${S.b===S.y?'-':sgn(c)}</td></tr>`;
+  });
+  const t=document.getElementById('hm');t.innerHTML=h+'</tbody>';
+  t.querySelectorAll('th[data-y]').forEach(th=>th.onclick=()=>{stop();S.y=+th.dataset.y;render();});
+  const byCd={};DATA.forEach(d=>byCd[d.cd]=d);
+  t.onmousemove=e=>{const c=e.target.closest('td.cell');if(!c)return hideTip();const d=byCd[c.dataset.cd],i=+c.dataset.i;
+    const pv=i?d.v[i-1]:null;showTip(`<b>${esc(d.nm)}</b> <span style="color:var(--text-secondary)">${d.gu}</span><div class="tr"><span>${YEARS[i]}년</span><b>${d.v[i]}곳</b></div>${pv==null?'':`<div class="tr"><span>전년 대비</span><b>${sgn(d.v[i]-pv)}</b></div>`}<div style="margin-top:4px;color:var(--text-secondary)">${d.v.join(' → ')}</div>`,e);};
+  t.onmouseleave=hideTip;
+}
+
+/* top 15 */
+function renderTop(){
+  document.getElementById('topTitle').textContent=`${S.y}년 점포 수 상위 15개 동${S.gu==="전체"?'':' ('+S.gu+')'}`;
+  document.getElementById('lgY').textContent=S.y+'년';document.getElementById('lgB').textContent=S.b+'년';
+  const host=document.getElementById('topChart');host.innerHTML='';const Y=yi(S.y),B=yi(S.b);
+  const list=[...rows()].sort((a,b)=>b.v[Y]-a.v[Y]).slice(0,15);
+  const W=Math.max(host.clientWidth,300),rowH=24,H=list.length*rowH+4,lw=118;
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'상위 행정동'},host);
+  const max=Math.max(...list.map(d=>Math.max(d.v[Y],d.v[B])));const span=W-lw-40;
+  list.forEach((d,i)=>{const y=i*rowH+3;const w=d.v[Y]/max*span,wb=d.v[B]/max*span;
+    const t=el('text',{x:0,y:y+14,'font-size':12},svg);t.textContent=`${d.nm}`;
+    const g=el('text',{x:lw-6,y:y+14,'font-size':10,'text-anchor':'end',class:'muted'},svg);g.textContent=d.gu;
+    if(S.b!==S.y) el('rect',{x:lw,y:y+2,width:Math.max(wb,1),height:16,rx:3,fill:'var(--q2)'},svg);
+    el('rect',{x:lw,y:y+6,width:Math.max(w,1),height:8,rx:3,fill:'var(--q5)'},svg);
+    const vt=el('text',{x:lw+Math.max(w,wb)+5,y:y+14,'font-size':11,'font-weight':600},svg);vt.textContent=d.v[Y];
+    const hit=el('rect',{x:0,y,width:W,height:rowH,fill:'transparent'},svg);
+    hit.onmousemove=e=>showTip(`<b>${esc(d.nm)}</b> <span style="color:var(--text-secondary)">${d.gu}</span><div class="tr"><span>${S.y}년</span><b>${d.v[Y]}곳</b></div><div class="tr"><span>${S.b}년</span><b>${d.v[B]}곳</b></div>`,e);hit.onmouseleave=hideTip;});
+}
+
+/* change diverging */
+function renderChg(){
+  document.getElementById('chgTitle').textContent=`${S.b}→${S.y}년 증감 상위·하위 행정동`;
+  const host=document.getElementById('chgChart');host.innerHTML='';const Y=yi(S.y),B=yi(S.b);
+  if(S.b===S.y){host.innerHTML='<p class="desc">기준 연도와 비교 기준 연도가 같습니다. 둘 중 하나를 바꿔 주세요.</p>';return;}
+  const all=[...rows()].map(d=>({...d,c:d.v[Y]-d.v[B]})).sort((a,b)=>b.c-a.c);
+  const n=Math.min(8,Math.floor(all.length/2));
+  const list=[...all.slice(0,n),null,...all.slice(-n).filter(d=>d.c<0)];
+  const W=Math.max(host.clientWidth,300),rowH=22,H=list.length*rowH+8,lw=118;
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'증감 상하위 행정동'},host);
+  const pmax=Math.max(1,...all.map(d=>d.c)),nmax=Math.max(0,...all.map(d=>-d.c));
+  const avail=W-lw-70;const unit=avail/(pmax+nmax);
+  const zero=lw+30+nmax*unit;const max=1;
+  el('line',{x1:zero,x2:zero,y1:0,y2:H,stroke:css('--text-secondary'),'stroke-width':1},svg);
+  list.forEach((d,i)=>{const y=i*rowH+4;if(!d){const t=el('text',{x:0,y:y+14,'font-size':11,class:'muted'},svg);t.textContent='· · ·';return;}
+    const t=el('text',{x:0,y:y+14,'font-size':12},svg);t.textContent=d.nm;
+    const g=el('text',{x:lw-6,y:y+14,'font-size':10,'text-anchor':'end',class:'muted'},svg);g.textContent=d.gu;
+    const w=Math.abs(d.c)*unit;const x=d.c>=0?zero:zero-w;
+    el('rect',{x,y:y+4,width:Math.max(w,1),height:12,rx:3,fill:d.c>=0?'var(--up)':'var(--down)'},svg);
+    const vt=el('text',{x:d.c>=0?zero+w+5:zero-w-5,y:y+14,'font-size':11,'font-weight':600,'text-anchor':d.c>=0?'start':'end'},svg);vt.textContent=sgn(d.c);
+    const hit=el('rect',{x:0,y,width:W,height:rowH,fill:'transparent'},svg);
+    hit.onmousemove=e=>showTip(`<b>${esc(d.nm)}</b> <span style="color:var(--text-secondary)">${d.gu}</span><div class="tr"><span>${S.b}년 → ${S.y}년</span><b>${d.v[B]} → ${d.v[Y]}</b></div><div class="tr"><span>증감</span><b>${sgn(d.c)} (${fp(pct(d.v[Y],d.v[B]))})</b></div>`,e);hit.onmouseleave=hideTip;});
+}
+
+function render(){
+  ys.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.y===S.y));bs.value=S.b;
+  renderKpis();renderStack();renderGuBars();renderHeat();renderTop();renderChg();
+}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150);});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+render();
+</script>
+</body>
+</html>
