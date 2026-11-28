@@ -260,6 +260,7 @@ const root=document.querySelector('.viz-root'); const css=v=>getComputedStyle(ro
 const NS="http://www.w3.org/2000/svg";
 const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const BD=v=>v?(/동$/.test(v)?v:v+'동'):'';
 const FL=v=>META.floorTier?(['저층','중층','고층'][v]||'-'):v+'층';
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -322,7 +323,7 @@ function renderKpis(rows,mo){
   const sp=rows.s.map(x=>x[4]), pp=rows.s.map(x=>x[4]/x[2]);
   const last=[...rows.s].sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0];
   h+=`<div class="kpi"><div class="k">매매 중위가 (1~${M}월)</div><div class="v" style="font-size:22px">${won(median(sp))}<small>원</small></div>
-    <div class="d">전용 ㎡당 중위 ${fmt(median(pp)||0)}만원${last&&S.path.length===3?`<br>최근 거래 ${last[0]}/${last[1]} · ${last[2]}㎡ ${FL(last[3])} ${won(last[4])}원`:''}</div></div>`;
+    <div class="d">전용 ㎡당 중위 ${fmt(median(pp)||0)}만원${last&&S.path.length===3?`<br>최근 거래 ${last[0]}/${last[1]} · ${last[2]}㎡ ${last[5]?BD(last[5])+' ':''}${FL(last[3])} ${won(last[4])}원`:''}</div></div>`;
   document.getElementById('kpis').innerHTML=h;
 }
 
@@ -411,7 +412,7 @@ function renderHeat(host,list){
 
 /* ---------- leaf: price scatter ---------- */
 const areaKey=a=>Math.floor(a);
-function scatterPts(rows,mode){return mode==="매매"?rows.s.map(x=>({m:x[0],d:x[1],a:x[2],f:x[3],v:x[4]})):rows.r.filter(x=>x[6]===0).map(x=>({m:x[0],d:x[1],a:x[2],f:x[3],v:x[4],g:x[7]}));}
+function scatterPts(rows,mode){return mode==="매매"?rows.s.map(x=>({m:x[0],d:x[1],a:x[2],f:x[3],v:x[4],b:x[5]||''})):rows.r.filter(x=>x[6]===0).map(x=>({m:x[0],d:x[1],a:x[2],f:x[3],v:x[4],g:x[7]}));}
 function renderSlicer(host,rows){
   const all=scatterPts(rows,S.sc);const cnt={};all.forEach(p=>{const k=areaKey(p.a);cnt[k]=(cnt[k]||0)+1;});
   const keys=areaOptions(rows);
@@ -441,7 +442,7 @@ function renderScatter(host,rows){
   // max guide line
   el('line',{x1:left,x2:W-right,y1:Y(mx.v),y2:Y(mx.v),stroke:css('--text-primary'),'stroke-width':1,'stroke-dasharray':'3 3',opacity:.5},svg);
   const col=`var(${isS?TV["매매"]:TV["전세"]})`;
-  const tipH=p=>`<b>${YR}.${p.m}.${p.d}${p===mx?' · 최고가':''}</b><div class="tr"><span>${lab}</span><b>${won(p.v)}원</b></div><div class="tr"><span>전용면적</span><b>${p.a}㎡</b></div><div class="tr"><span>층</span><b>${FL(p.f)}</b></div>${isS?'':`<div class="tr"><span>계약</span><b>${['신규','갱신','정보없음'][p.g]}</b></div>`}`;
+  const tipH=p=>`<b>${YR}.${p.m}.${p.d}${p===mx?' · 최고가':''}</b><div class="tr"><span>${lab}</span><b>${won(p.v)}원</b></div><div class="tr"><span>전용면적</span><b>${p.a}㎡</b></div>${p.b?`<div class="tr"><span>동</span><b>${BD(p.b)}</b></div>`:''}<div class="tr"><span>층</span><b>${FL(p.f)}</b></div>${isS?'':`<div class="tr"><span>계약</span><b>${['신규','갱신','정보없음'][p.g]}</b></div>`}`;
   pts.forEach(p=>{if(p===mx)return;const c=el('circle',{cx:X(doy(p)),cy:Y(p.v),r:5,fill:col,'fill-opacity':.7,stroke:css('--surface-1'),'stroke-width':1.5},svg);
     c.onmousemove=e=>showTip(tipH(p),e);c.onmouseleave=hideTip;});
   // highlight max
@@ -469,11 +470,11 @@ function renderAreaTable(host,rows){
 /* ---------- leaf: transactions ---------- */
 function renderTx(host,rows){
   const t=S.tx;let list,head;
-  if(t==="매매"){list=[...rows.s].sort((a,b)=>b[0]-a[0]||b[1]-a[1]);head='<th>계약일</th><th style="text-align:right">전용면적</th><th style="text-align:right">층</th><th style="text-align:right">매매가</th><th style="text-align:right">전용 ㎡당</th>';}
+  if(t==="매매"){list=[...rows.s].sort((a,b)=>b[0]-a[0]||b[1]-a[1]);head='<th>계약일</th><th style="text-align:right">전용면적</th><th style="text-align:right">동</th><th style="text-align:right">층</th><th style="text-align:right">매매가</th><th style="text-align:right">전용 ㎡당</th>';}
   else{list=rows.r.filter(x=>x[6]===(t==="월세"?1:0)).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);head=`<th>계약일</th><th style="text-align:right">전용면적</th><th style="text-align:right">층</th><th style="text-align:right">보증금</th>${t==="월세"?'<th style="text-align:right">월세</th>':''}<th>계약구분</th><th>갱신요구권</th>`;}
   if(!list.length){host.innerHTML=`<p class="empty">올해 ${t} 거래가 없습니다.</p>`;return;}
   let h=`<table class="tm tx"><thead><tr>${head}</tr></thead><tbody>`;
-  list.forEach(x=>{h+=`<tr><td>${YR}.${String(x[0]).padStart(2,'0')}.${String(x[1]).padStart(2,'0')}</td><td class="num">${x[2]}㎡</td><td class="num">${FL(x[3])}</td><td class="num">${won(x[4])}</td>`;
+  list.forEach(x=>{h+=`<tr><td>${YR}.${String(x[0]).padStart(2,'0')}.${String(x[1]).padStart(2,'0')}</td><td class="num">${x[2]}㎡</td>${t==="매매"?`<td class="num">${BD(x[5])||'<span class="go">미공개</span>'}</td>`:''}<td class="num">${FL(x[3])}</td><td class="num">${won(x[4])}</td>`;
     if(t==="매매")h+=`<td class="num">${fmt(x[4]/x[2])}만</td>`;else{if(t==="월세")h+=`<td class="num">${fmt(x[5])}만</td>`;h+=`<td>${['신규','갱신','정보없음'][x[7]]}</td><td>${x[8]?'사용':'-'}</td>`;}
     h+='</tr>';});
   host.innerHTML=h+'</tbody></table>';
@@ -511,7 +512,7 @@ const F={t:"매매",gu:"전체",sort:"date",n:20,per:"today"};
 const fkey=(gu,d,j)=>gu+'/'+d+'/'+j;
 function freshItems(){
   // 1) 자동 갱신이 만든 '새로 등록된 거래' 목록이 있으면 그것을 씁니다.
-  const conv=(x,reg)=>({reg,t:x[0]?"전세":"매매",gu:x[1],dong:x[2],apt:x[3],y:x[4],m:x[5],d:x[6],a:x[7],f:x[8],v:x[9],p:x[10]?{y:x[10][0],m:x[10][1],d:x[10][2],a:x[10][3],f:x[10][4],v:x[10][5]}:null});
+  const conv=(x,reg)=>({reg,t:x[0]?"전세":"매매",gu:x[1],dong:x[2],apt:x[3],y:x[4],m:x[5],d:x[6],a:x[7],f:x[8],v:x[9],b:x[11]||'',p:x[10]?{y:x[10][0],m:x[10][1],d:x[10][2],a:x[10][3],f:x[10][4],v:x[10][5],b:x[10][6]||''}:null});
   if(Array.isArray(META.fresh)||Array.isArray(META.fresh7)){
     return {mode:'new',items:(META.fresh||[]).map(x=>conv(x,META.updated)),items7:(META.fresh7||[]).map(e=>conv(e.slice(1),e[0]))};
   }
@@ -520,7 +521,7 @@ function freshItems(){
   for(const tt of ["매매","전세"]){
     let mx=0;const all=[];
     for(const g in G)for(const dg in G[g])for(const j in G[g][dg]){const o=G[g][dg][j];
-      const rows=tt==="매매"?o.s.map(x=>[x[0],x[1],x[2],x[3],x[4]]):o.r.filter(x=>x[6]===0).map(x=>[x[0],x[1],x[2],x[3],x[4]]);
+      const rows=tt==="매매"?o.s.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5]||'']):o.r.filter(x=>x[6]===0).map(x=>[x[0],x[1],x[2],x[3],x[4]]);
       rows.forEach(x=>{all.push({g,dg,j,x});mx=Math.max(mx,ord(x[0],x[1]));});}
     const mxDate=new Date(YR,Math.floor(mx/100)-1,mx%100);const from=new Date(mxDate);from.setDate(from.getDate()-6);
     const fromO=ord(from.getMonth()+1,from.getDate());
@@ -528,7 +529,7 @@ function freshItems(){
     all.filter(o=>ord(o.x[0],o.x[1])>=fromO).forEach(o=>{
       const k=fkey(o.g,o.dg,o.j)+'#'+areaKey(o.x[2]);const me=ord(o.x[0],o.x[1]);
       const prev=byKey[k].filter(x=>ord(x[0],x[1])<me).sort((a,b)=>ord(b[0],b[1])-ord(a[0],a[1]))[0];
-      out.push({t:tt,gu:o.g,dong:o.dg,apt:o.j,y:YR,m:o.x[0],d:o.x[1],a:o.x[2],f:o.x[3],v:o.x[4],p:prev?{y:YR,m:prev[0],d:prev[1],a:prev[2],f:prev[3],v:prev[4]}:null});});
+      out.push({t:tt,gu:o.g,dong:o.dg,apt:o.j,y:YR,m:o.x[0],d:o.x[1],a:o.x[2],f:o.x[3],v:o.x[4],b:o.x[5]||'',p:prev?{y:YR,m:prev[0],d:prev[1],a:prev[2],f:prev[3],v:prev[4],b:prev[5]||''}:null});});
   }
   return {mode:'recent',items:out};
 }
@@ -558,8 +559,8 @@ function renderFresh(){
     const dtxt=d==null?'<span class="none">비교 불가</span>':d===0?'<span class="dl s">변동 없음</span>':`<span class="dl ${cls}">${d>0?'▲':'▼'} ${won(Math.abs(d))}<br>(${p>0?'+':''}${p.toFixed(1)}%)</span>`;
     return `<tr><td><button class="apt" data-i="${idx}">${esc(i.apt)}</button><span class="sub">${esc(i.gu)} ${esc(i.dong)}</span></td>
       <td class="num">전용 ${i.a}㎡</td>
-      <td><span class="px">${won(i.v)}원</span><span class="meta">${dt(i)} 계약 · ${FL(i.f)}${F.per==="week"?` · ${i.reg.slice(5).replace('-','/')} 등록`:''}</span></td>
-      <td>${i.p?`<span class="px" style="font-weight:600">${won(i.p.v)}원</span><span class="meta">${dt(i.p)} 계약 · ${FL(i.p.f)}${Math.abs(i.p.a-i.a)>=0.01?` · ${i.p.a}㎡`:''}</span>`:`<span class="none">${FRESH.mode==='new'?'올해·작년':'올해'} 중 같은 면적 거래 없음</span>`}</td>
+      <td><span class="px">${won(i.v)}원</span><span class="meta">${dt(i)} 계약 · ${i.b?BD(i.b)+' ':''}${FL(i.f)}${F.per==="week"?` · ${i.reg.slice(5).replace('-','/')} 등록`:''}</span></td>
+      <td>${i.p?`<span class="px" style="font-weight:600">${won(i.p.v)}원</span><span class="meta">${dt(i.p)} 계약 · ${i.p.b?BD(i.p.b)+' ':''}${FL(i.p.f)}${Math.abs(i.p.a-i.a)>=0.01?` · ${i.p.a}㎡`:''}</span>`:`<span class="none">${FRESH.mode==='new'?'올해·작년':'올해'} 중 같은 면적 거래 없음</span>`}</td>
       <td class="num">${dtxt}</td></tr>`;}).join('');
   host.innerHTML=`<section class="fresh">
     <div class="fhead"><div><h2>${title}</h2><p class="desc" style="margin:0">${note} 같은 단지·같은 전용면적(소수점 아래 버림)의 <b>직전 거래</b>와 나란히 비교합니다. 단지명을 누르면 그 단지의 해당 면적 화면으로 갑니다.</p></div>
@@ -652,7 +653,7 @@ function render(){
 const GUS=Object.keys(G);const ALLGU=["장안구","권선구","팔달구","영통구"];const MISS=ALLGU.filter(g=>!GUS.includes(g));
 document.getElementById('eyebrow').textContent=`실거래 동향 · 경기도 수원시 · ${YR}년 1월~${M}월 · ${META.updated} 갱신`;
 document.getElementById('notice').innerHTML=`<b>읽는 법</b> · ${META.saleMax}까지 계약된 건입니다(${META.updated} 기준 자동 갱신). ${PART?`${PARTM}은 진행 중이라 증감 판단에서 뺐습니다. `:''}실거래 신고는 계약 후 30일 안에 하면 되므로 최근 1~2개월 건수는 이후 더 늘 수 있습니다.${MISS.length?` <b>${MISS.join('·')}는 자료에 없어</b> ${GUS.join('·')}만 집계했습니다.`:''}`;
-document.getElementById('foot').innerHTML=`자료: 국토교통부 아파트 매매·전월세 실거래가(공공데이터포털 API) 중 수원시 ${YR}년 계약분 · 매매 ${fmt(META.nS)}건, 전·월세 ${fmt(META.nR)}건${META.nCancel?` (해제 신고된 매매 ${fmt(META.nCancel)}건 제외)`:''}.<br>단지명·법정동은 원자료 표기를 따릅니다. 면적은 모두 전용면적(㎡)이며, ㎡당 가격도 전용면적 기준입니다.${META.floorTier?' 층은 단지마다 올해·작년에 거래된 가장 높은 층을 기준으로 저층·중층·고층(각 3분의 1)으로 나눈 추정입니다.':''}`;
+document.getElementById('foot').innerHTML=`자료: 국토교통부 아파트 매매·전월세 실거래가(공공데이터포털 API) 중 수원시 ${YR}년 계약분 · 매매 ${fmt(META.nS)}건, 전·월세 ${fmt(META.nR)}건${META.nCancel?` (해제 신고된 매매 ${fmt(META.nCancel)}건 제외)`:''}.<br>단지명·법정동은 원자료 표기를 따릅니다. 면적은 모두 전용면적(㎡)이며, ㎡당 가격도 전용면적 기준입니다. 매매의 '동'은 소유권 이전등기를 마친 거래만 공개되므로 최근 거래는 '미공개'로 보일 수 있습니다(전·월세는 동 정보가 공개되지 않습니다).${META.floorTier?' 층은 단지마다 올해·작년에 거래된 가장 높은 층을 기준으로 저층·중층·고층(각 3분의 1)으로 나눈 추정입니다.':''}`;
 
 S.path=fromHash();S.area=defaultArea(S.path);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150);});
