@@ -2,7 +2,7 @@ name: 실거래 데이터 자동 갱신
 
 on:
   schedule:
-    - cron: "17 0 * * *"    # 매일 한국시간 오전 9시 17분 (UTC 00:17). Mac이 꺼져 있으면 켜질 때 실행됩니다
+    - cron: "17 0 * * *"    # 매일 한국시간 오전 9시 17분 (UTC 00:17)
   workflow_dispatch:         # Actions 탭에서 'Run workflow'로 직접 실행
 
 permissions:
@@ -10,9 +10,8 @@ permissions:
 
 jobs:
   update:
-    # 국토교통부 실거래가 API가 해외(GitHub 서버) 접속에 오류(코드 04)를 돌려주므로,
-    # 국내에 있는 영진님 Mac(셀프 호스티드 러너)에서 실행합니다.
-    runs-on: [self-hosted, macOS]
+    runs-on: ubuntu-latest      # GitHub 서버에서 실행 (Mac을 켜 둘 필요 없음)
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: 파이썬 환경 준비

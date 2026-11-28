@@ -50,32 +50,43 @@ def service_keys():
     return trade, rent
 
 
+RETRY_CODES = {"01", "04", "05", "99"}   # 포털·기관 쪽 일시 오류: 기다렸다가 다시 시도
+WAITS = [10, 30, 60, 120]
+
+
+def get_page(url, key, lawd, ymd, page):
+    """한 페이지를 받습니다. 일시 오류(04 등)는 최대 4번 기다렸다가 다시 시도합니다."""
+    params = {"serviceKey": key, "LAWD_CD": lawd, "DEAL_YMD": ymd, "pageNo": page, "numOfRows": 1000}
+    last = ""
+    for wait in WAITS + [None]:
+        try:
+            r = requests.get(url, params=params, headers=HEADERS, timeout=40)
+            body = " ".join(r.text.split())
+            root = ET.fromstring(r.content) if r.status_code == 200 else None
+        except (requests.RequestException, ET.ParseError) as e:
+            root, body, last = None, "", str(e)
+        if root is not None:
+            code = root.findtext(".//resultCode")
+            if code is not None and code.strip() in ("000", "00"):
+                return root
+            reason = (code or root.findtext(".//returnReasonCode") or "").strip()
+            last = f"코드 {reason}: {body[:300]}"
+            if reason not in RETRY_CODES:
+                raise ApiError(last)          # 키 오류(30) 등은 다시 해도 소용없음
+        elif not last:
+            last = f"HTTP {r.status_code}: {body[:300]}"
+        if wait is None:
+            break
+        print(f"  ...{lawd} {ymd} 일시 오류, {wait}초 뒤 다시 시도 ({last[:60]})")
+        time.sleep(wait)
+    raise ApiError(last)
+
+
 def fetch(url, key, lawd, ymd):
     """한 지역·한 달치 자료를 페이지를 넘기며 모두 받습니다."""
     items, page = [], 1
     while True:
-        params = {"serviceKey": key, "LAWD_CD": lawd, "DEAL_YMD": ymd, "pageNo": page, "numOfRows": 1000}
-        for attempt in range(4):
-            try:
-                r = requests.get(url, params=params, headers=HEADERS, timeout=30)
-                if r.status_code == 200:
-                    break
-                last = f"HTTP {r.status_code}: {r.text[:200]}"
-            except requests.RequestException as e:
-                last = str(e)
-            time.sleep(2 * (attempt + 1))
-        else:
-            raise ApiError(last)
-        try:
-            root = ET.fromstring(r.content)
-        except ET.ParseError:
-            raise ApiError("XML이 아닌 응답: " + r.text[:200])
-        code = root.findtext(".//resultCode")
-        if code is None:  # 오류 페이지(HTML 등)도 XML로 읽힐 수 있어 결과코드가 없으면 실패로 봅니다.
-            body = " ".join(r.text.split())[:400]
-            raise ApiError(f"정상 응답이 아님 (HTTP {r.status_code}): {body}")
-        if code.strip() not in ("000", "00"):
-            raise ApiError(f"resultCode={code.strip()} {root.findtext('.//resultMsg')}")
+        root = get_page(url, key, lawd, ymd, page)
         batch = [{c.tag: (c.text or "").strip() for c in it} for it in root.iter("item")]
         items += batch
         total = int(root.findtext(".//totalCount") or 0)
