@@ -23,11 +23,18 @@ jobs:
           SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
           RENT_SERVICE_KEY: ${{ secrets.MOLIT_RENT_KEY }}   # 전월세 키가 다를 때만 등록 (없으면 위 키 사용)
         run: .venv/bin/python scripts/update_data.py
+      - name: 블로그용 이미지 만들기
+        continue-on-error: true   # 이미지가 실패해도 대시보드 데이터는 저장
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum > /dev/null
+          .venv/bin/pip install -q playwright
+          .venv/bin/python -m playwright install --with-deps chromium > /dev/null
+          .venv/bin/python scripts/make_blog_images.py
       - name: 바뀐 내용 저장(커밋)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
+          git add index.html data blog
           if git diff --cached --quiet; then
             echo "변경 없음"
           else

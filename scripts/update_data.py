@@ -112,18 +112,29 @@ def previous_snapshot():
         return None
 
 
-def deal_keys(G):
-    """비교용 거래 열쇠: (구, 동, 단지, 구분, 월, 일, 면적, 층, 금액)"""
-    keys = Counter()
+def deal_rows(G):
+    """(구, 동, 단지, 구분, 월, 일, 면적, 금액) 열쇠와 그 거래의 층 목록."""
+    rows = {}
     for gu, dongs in G.items():
         for dong, apts in dongs.items():
             for apt, o in apts.items():
                 for x in o["s"]:
-                    keys[(gu, dong, apt, 0, x[0], x[1], x[2], x[3], x[4])] += 1
+                    rows.setdefault((gu, dong, apt, 0, x[0], x[1], x[2], x[4]), []).append(x[3])
                 for x in o["r"]:
                     if x[6] == 0:  # 전세만
-                        keys[(gu, dong, apt, 1, x[0], x[1], x[2], x[3], x[4])] += 1
-    return keys
+                        rows.setdefault((gu, dong, apt, 1, x[0], x[1], x[2], x[4]), []).append(x[3])
+    return rows
+
+
+FRESH_LOG = os.path.join(ROOT, "data", "fresh_log.json")
+
+
+def load_log():
+    try:
+        with open(FRESH_LOG, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
 
 
 def main():
@@ -210,17 +221,29 @@ def main():
     prev = previous_snapshot()
     fresh, fresh_mode = None, None
     if prev and prev.get("meta", {}).get("year") == year and set(prev["g"]) == set(G):
-        new_keys = deal_keys(G) - deal_keys(prev["g"])
+        cur, old = deal_rows(G), deal_rows(prev["g"])
+        new_keys = {k: len(v) - len(old.get(k, [])) for k, v in cur.items() if len(v) > len(old.get(k, []))}
         if sum(new_keys.values()) <= 1500:   # 너무 많으면(연초·구 추가 등) 비교가 의미 없으므로 생략
             fresh_mode = "new"
             fresh = []
-            for (gu, dong, apt, kind, m, d, area, floor, price), cnt in new_keys.items():
+            for (gu, dong, apt, kind, m, d, area, price), cnt in new_keys.items():
                 me = (year, m, d)
                 cands = [h for h in hist.get((gu, dong, apt, kind, int(area)), []) if h[:3] < me]
                 p = max(cands, key=lambda h: h[:3]) if cands else None
-                for _ in range(cnt):
+                for floor in cur[(gu, dong, apt, kind, m, d, area, price)][-cnt:]:
                     fresh.append([kind, gu, dong, apt, year, m, d, area, floor, price, list(p) if p else 0])
     print("새로 등록된 거래:", "비교 생략" if fresh is None else f"{len(fresh)}건")
+
+    # 최근 35일치 '새로 등록된 거래'를 쌓아 둡니다(주간 글용).
+    today = now.strftime("%Y-%m-%d")
+    log = [e for e in load_log() if e[0] != today and e[0] >= (now - timedelta(days=35)).strftime("%Y-%m-%d")]
+    if fresh:
+        log += [[today] + f for f in fresh]
+    os.makedirs(os.path.dirname(FRESH_LOG), exist_ok=True)
+    with open(FRESH_LOG, "w", encoding="utf-8") as f:
+        json.dump(log, f, ensure_ascii=False, separators=(",", ":"))
+    week_from = (now - timedelta(days=6)).strftime("%Y-%m-%d")
+    fresh7 = [e for e in log if e[0] >= week_from]
 
     meta = {
         "year": year,
@@ -230,9 +253,12 @@ def main():
         "rentMax": rent_max or "-",
         "nS": n_s, "nR": n_r, "nCancel": n_cancel,
         "updated": now.strftime("%Y-%m-%d"),
+        "source": "api",
     }
     if fresh is not None:
         meta["fresh"], meta["freshMode"] = fresh, fresh_mode
+    if fresh7:
+        meta["fresh7"] = fresh7
     data = json.dumps({"g": G, "meta": meta}, ensure_ascii=False, separators=(",", ":"))
     with open(TEMPLATE, encoding="utf-8") as f:
         html = f.read()

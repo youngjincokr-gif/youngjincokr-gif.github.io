@@ -9,6 +9,11 @@
 | `index.html` | 실제로 보이는 대시보드 (자동으로 다시 만들어지므로 직접 고치지 마세요) |
 | `template.html` | 대시보드 디자인 원본. 화면을 고칠 때는 이 파일을 고칩니다 |
 | `scripts/update_data.py` | API에서 데이터를 받아 `index.html`을 만드는 스크립트 |
+| `scripts/make_blog_images.py` | 블로그용 이미지(PNG)를 `blog/` 폴더에 만드는 스크립트 |
+| `blog_config.json` | 블로그 이미지를 만들 지역·단지 목록 (단지를 추가하려면 여기에 한 줄 추가) |
+| `blog/` | 매일 새로 만들어지는 블로그용 이미지. https://youngjincokr-gif.github.io/blog/ 에서 보고 내려받기 |
+| `data/fresh_log.json` | 날마다 새로 등록된 거래 기록(최근 35일, 주간 글용) |
+| `og-image.png` | 네이버 블로그 등에 링크를 붙였을 때 보이는 대표 이미지 |
 | `.github/workflows/update.yml` | 매일 한국시간 오전 9시 17분쯤 위 스크립트를 실행하는 예약 작업  |
 
 ## 처음 한 번만 설정

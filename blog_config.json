@@ -1,0 +1,11 @@
+{
+  "_설명": "블로그용 이미지 설정. weekly는 '최근 7일 새로 등록된 실거래' 표를 만들 지역, danji는 단지별 이미지를 만들 단지입니다. slug는 파일 이름에 쓰는 영문 이름입니다.",
+  "weekly": [
+    {"slug": "yeongtong", "title": "영통구", "gu": "영통구"},
+    {"slug": "gwanggyo", "title": "광교(이의동·하동·원천동)", "gu": "영통구", "dongs": ["이의동", "하동", "원천동"]},
+    {"slug": "suwon", "title": "수원시 전체"}
+  ],
+  "danji": [
+    {"slug": "jayeon-hillstate", "gu": "영통구", "dong": "이의동", "apt": "자연앤힐스테이트"}
+  ]
+}
