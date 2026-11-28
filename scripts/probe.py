@@ -21,3 +21,9 @@ for scheme in ("https", "http"):
 enc = urllib.parse.quote(key, safe="")
 r = requests.get(f"https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade?serviceKey={enc}&LAWD_CD=41117&DEAL_YMD=202610&pageNo=1&numOfRows=10", headers=UA, timeout=30)
 print("manual-encoded", r.status_code, " ".join(r.text.split())[:220])
+# 비교: 일부러 틀린 키
+r = requests.get("https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade", params={"serviceKey": "0"*64, "LAWD_CD": "41117", "DEAL_YMD": "202610", "pageNo": 1, "numOfRows": 10}, headers=UA, timeout=30)
+print("bogus-key", r.status_code, " ".join(r.text.split())[:220])
+# 다른 기관 API (기상청) 같은 키로
+r = requests.get("https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst", params={"serviceKey": key, "pageNo": 1, "numOfRows": 1, "dataType": "XML", "base_date": "20261127", "base_time": "0600", "nx": 60, "ny": 121}, headers=UA, timeout=30)
+print("kma", r.status_code, " ".join(r.text.split())[:220])
