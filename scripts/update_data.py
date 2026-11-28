@@ -72,8 +72,8 @@ def fetch(url, key, lawd, ymd):
             raise ApiError("XML이 아닌 응답: " + r.text[:200])
         code = root.findtext(".//resultCode")
         if code is None:  # 오류 페이지(HTML 등)도 XML로 읽힐 수 있어 결과코드가 없으면 실패로 봅니다.
-            msg = root.findtext(".//returnAuthMsg") or root.findtext(".//errMsg") or r.text[:200]
-            raise ApiError(f"정상 응답이 아님: {msg}")
+            body = " ".join(r.text.split())[:400]
+            raise ApiError(f"정상 응답이 아님 (HTTP {r.status_code}): {body}")
         if code.strip() not in ("000", "00"):
             raise ApiError(f"resultCode={code.strip()} {root.findtext('.//resultMsg')}")
         batch = [{c.tag: (c.text or "").strip() for c in it} for it in root.iter("item")]
