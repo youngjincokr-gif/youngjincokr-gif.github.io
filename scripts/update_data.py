@@ -4,6 +4,8 @@ GitHub Actions에서 매일 실행됩니다. 직접 실행하려면:
     SERVICE_KEY=발급받은키 python scripts/update_data.py
 """
 import json
+import re
+from collections import Counter
 import os
 import sys
 import time
@@ -100,6 +102,30 @@ def num(s, cast=float):
     return cast(s) if s else cast(0)
 
 
+def previous_snapshot():
+    """지금 저장소에 있는 index.html(어제 화면)에서 데이터를 꺼냅니다. 새로 등록된 거래를 찾는 데 씁니다."""
+    try:
+        with open(OUTPUT, encoding="utf-8") as f:
+            m = re.search(r"const RAW=(\{.*?\});\n", f.read(), re.S)
+        return json.loads(m.group(1)) if m else None
+    except (OSError, ValueError):
+        return None
+
+
+def deal_keys(G):
+    """비교용 거래 열쇠: (구, 동, 단지, 구분, 월, 일, 면적, 층, 금액)"""
+    keys = Counter()
+    for gu, dongs in G.items():
+        for dong, apts in dongs.items():
+            for apt, o in apts.items():
+                for x in o["s"]:
+                    keys[(gu, dong, apt, 0, x[0], x[1], x[2], x[3], x[4])] += 1
+                for x in o["r"]:
+                    if x[6] == 0:  # 전세만
+                        keys[(gu, dong, apt, 1, x[0], x[1], x[2], x[3], x[4])] += 1
+    return keys
+
+
 def main():
     key, rent_key = service_keys()
     now = datetime.now(KST)
@@ -120,6 +146,11 @@ def main():
     print("매매 API:", trade_url.split("/")[-1])
 
     G, n_s, n_r, n_cancel = {}, 0, 0, 0
+    # 직전 거래 비교용: (구, 동, 단지, 구분, 면적(정수)) -> [(연, 월, 일, 면적, 층, 금액)]
+    hist = {}
+
+    def add_hist(kind, gu, dong, apt, y, m, d, area, floor, price):
+        hist.setdefault((gu, dong, apt, kind, int(area)), []).append((y, m, d, area, floor, price))
     sale_max = rent_max = ""
 
     def node(gu, dong, apt):
@@ -132,25 +163,64 @@ def main():
                     n_cancel += 1
                     continue
                 m, d = int(it["dealMonth"]), int(it["dealDay"])
-                node(gu, it.get("umdNm", "기타"), it.get("aptNm", "이름없음"))["s"].append(
-                    [m, d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("dealAmount"), int)])
+                dong, apt = it.get("umdNm", "기타"), it.get("aptNm", "이름없음")
+                rec = [m, d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("dealAmount"), int)]
+                node(gu, dong, apt)["s"].append(rec)
+                add_hist(0, gu, dong, apt, year, *rec)
                 n_s += 1
                 sale_max = max(sale_max, f"{year}-{m:02d}-{d:02d}")
             for it in fetch(RENT_URL, rent_key, lawd, ymd):
                 m, d = int(it["dealMonth"]), int(it["dealDay"])
                 rent = num(it.get("monthlyRent"), int)
                 ctype = it.get("contractType", "")
-                node(gu, it.get("umdNm", "기타"), it.get("aptNm", "이름없음"))["r"].append(
-                    [m, d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("deposit"), int),
-                     rent, 1 if rent > 0 else 0, {"신규": 0, "갱신": 1}.get(ctype, 2),
-                     1 if it.get("useRRRight", "") == "사용" else 0])
+                dong, apt = it.get("umdNm", "기타"), it.get("aptNm", "이름없음")
+                rec = [m, d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("deposit"), int),
+                       rent, 1 if rent > 0 else 0, {"신규": 0, "갱신": 1}.get(ctype, 2),
+                       1 if it.get("useRRRight", "") == "사용" else 0]
+                node(gu, dong, apt)["r"].append(rec)
+                if rent == 0:
+                    add_hist(1, gu, dong, apt, year, *rec[:5])
                 n_r += 1
                 rent_max = max(rent_max, f"{year}-{m:02d}-{d:02d}")
             time.sleep(0.2)
         print(f"{gu}: 누적 매매 {n_s}건, 전월세 {n_r}건")
 
+    # 작년 거래도 받아 직전 거래 비교에만 씁니다(화면 집계에는 넣지 않음).
+    for gu, lawd in LAWD.items():
+        for mm in range(1, 13):
+            ymd = f"{year - 1}{mm:02d}"
+            try:
+                for it in fetch(trade_url, key, lawd, ymd):
+                    if it.get("cdealType", "").upper() == "O":
+                        continue
+                    add_hist(0, gu, it.get("umdNm", "기타"), it.get("aptNm", "이름없음"), year - 1, int(it["dealMonth"]), int(it["dealDay"]),
+                             round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("dealAmount"), int))
+                for it in fetch(RENT_URL, rent_key, lawd, ymd):
+                    if num(it.get("monthlyRent"), int) == 0:
+                        add_hist(1, gu, it.get("umdNm", "기타"), it.get("aptNm", "이름없음"), year - 1, int(it["dealMonth"]), int(it["dealDay"]),
+                                 round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("deposit"), int))
+            except ApiError as e:
+                print(f"[안내] 작년 {gu} {ymd} 자료를 받지 못했습니다(직전 거래 비교에만 영향): {e}")
+            time.sleep(0.2)
+
     if n_s + n_r == 0:
         sys.exit("받은 거래가 0건입니다. 기존 대시보드를 덮어쓰지 않고 종료합니다.")
+
+    # 새로 등록된 거래 = 오늘 받은 거래 - 어제 화면에 있던 거래
+    prev = previous_snapshot()
+    fresh, fresh_mode = None, None
+    if prev and prev.get("meta", {}).get("year") == year and set(prev["g"]) == set(G):
+        new_keys = deal_keys(G) - deal_keys(prev["g"])
+        if sum(new_keys.values()) <= 1500:   # 너무 많으면(연초·구 추가 등) 비교가 의미 없으므로 생략
+            fresh_mode = "new"
+            fresh = []
+            for (gu, dong, apt, kind, m, d, area, floor, price), cnt in new_keys.items():
+                me = (year, m, d)
+                cands = [h for h in hist.get((gu, dong, apt, kind, int(area)), []) if h[:3] < me]
+                p = max(cands, key=lambda h: h[:3]) if cands else None
+                for _ in range(cnt):
+                    fresh.append([kind, gu, dong, apt, year, m, d, area, floor, price, list(p) if p else 0])
+    print("새로 등록된 거래:", "비교 생략" if fresh is None else f"{len(fresh)}건")
 
     meta = {
         "year": year,
@@ -161,6 +231,8 @@ def main():
         "nS": n_s, "nR": n_r, "nCancel": n_cancel,
         "updated": now.strftime("%Y-%m-%d"),
     }
+    if fresh is not None:
+        meta["fresh"], meta["freshMode"] = fresh, fresh_mode
     data = json.dumps({"g": G, "meta": meta}, ensure_ascii=False, separators=(",", ":"))
     with open(TEMPLATE, encoding="utf-8") as f:
         html = f.read()
