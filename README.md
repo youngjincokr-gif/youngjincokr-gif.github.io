@@ -18,6 +18,7 @@
 2. 저장소 **Settings → Secrets and variables → Actions → New repository secret**
    - Name: `MOLIT_SERVICE_KEY`
    - Secret: 공공데이터포털 마이페이지의 일반 인증키(Decoding 키 권장)
+   - 매매와 전월세 API의 인증키가 서로 다르면, 전월세 키를 `MOLIT_RENT_KEY` 이름으로 하나 더 등록합니다. 같으면 하나만 등록하면 됩니다.
 3. 저장소 **Settings → Pages**: Source = Deploy from a branch, Branch = main / (root)
 4. **Actions 탭 → '실거래 데이터 자동 갱신' → Run workflow** 를 눌러 첫 실행을 확인합니다.
 

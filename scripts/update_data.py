@@ -35,12 +35,19 @@ class ApiError(Exception):
     pass
 
 
-def service_key():
-    key = os.environ.get("SERVICE_KEY", "").strip()
-    if not key:
-        sys.exit("SERVICE_KEY 환경변수가 비어 있습니다. GitHub 저장소 Settings → Secrets 에 MOLIT_SERVICE_KEY 를 등록하세요.")
+def clean(key):
+    key = (key or "").strip()
     # 'Encoding' 키를 넣어도 동작하도록 한 번 풀어 줍니다.
     return urllib.parse.unquote(key) if "%" in key else key
+
+
+def service_keys():
+    """매매용 키와 전월세용 키. 전월세 키를 따로 등록하지 않으면 매매 키를 같이 씁니다."""
+    trade = clean(os.environ.get("SERVICE_KEY"))
+    if not trade:
+        sys.exit("SERVICE_KEY 환경변수가 비어 있습니다. GitHub 저장소 Settings → Secrets 에 MOLIT_SERVICE_KEY 를 등록하세요.")
+    rent = clean(os.environ.get("RENT_SERVICE_KEY")) or trade
+    return trade, rent
 
 
 def fetch(url, key, lawd, ymd):
@@ -83,7 +90,7 @@ def num(s, cast=float):
 
 
 def main():
-    key = service_key()
+    key, rent_key = service_keys()
     now = datetime.now(KST)
     year, cur_month = now.year, now.month
     months = [f"{year}{m:02d}" for m in range(1, cur_month + 1)]
@@ -118,7 +125,7 @@ def main():
                     [m, d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("dealAmount"), int)])
                 n_s += 1
                 sale_max = max(sale_max, f"{year}-{m:02d}-{d:02d}")
-            for it in fetch(RENT_URL, key, lawd, ymd):
+            for it in fetch(RENT_URL, rent_key, lawd, ymd):
                 m, d = int(it["dealMonth"]), int(it["dealDay"])
                 rent = num(it.get("monthlyRent"), int)
                 ctype = it.get("contractType", "")

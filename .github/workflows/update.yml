@@ -20,6 +20,7 @@ jobs:
       - name: 실거래가 받아서 index.html 다시 만들기
         env:
           SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
+          RENT_SERVICE_KEY: ${{ secrets.MOLIT_RENT_KEY }}   # 전월세 키가 다를 때만 등록 (없으면 위 키 사용)
         run: python scripts/update_data.py
       - name: 바뀐 내용 저장(커밋)
         run: |
