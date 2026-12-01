@@ -94,6 +94,7 @@ def fresh_week(data):
         p = max(cands, key=lambda y: (y[0], y[1])) if cands else None
         out.append(dict(reg=None, kind=0, gu=gu, dong=dong, apt=apt, y=yr, m=x[0], d=x[1], a=x[2], f=x[3], v=x[4],
                         p=[yr, p[0], p[1], p[2], p[3], p[4]] if p else None))
+    out.sort(key=lambda i: (i["m"], i["d"]))
     return "recent", out
 
 
@@ -106,8 +107,15 @@ def weekly_image(page, data, conf, mode, items, path):
     cmp_ = [i for i in sel if i["p"]]
     ups = sum(1 for i in cmp_ if i["v"] > i["p"][5])
     downs = sum(1 for i in cmp_ if i["v"] < i["p"][5])
-    upd = dt.date.fromisoformat(meta["updated"])
-    period = f"{(upd - dt.timedelta(days=6)).month}/{(upd - dt.timedelta(days=6)).day}~{upd.month}/{upd.day}"
+    if mode == "new":   # 등록(갱신)일 기준 7일
+        upd = dt.date.fromisoformat(meta["updated"])
+        start, end = upd - dt.timedelta(days=6), upd
+    else:               # 계약일 기준 7일: 실제 자료의 마지막 계약일에서 거꾸로
+        yr = meta["year"]
+        allday = [dt.date(yr, x[0], x[1]) for g in data["g"].values() for ds in g.values() for o in ds.values() for x in o["s"]]
+        end = max(allday) if allday else dt.date.fromisoformat(meta["updated"])
+        start = end - dt.timedelta(days=6)
+    period = f"{start.month}/{start.day}~{end.month}/{end.day}"
     head = "최근 7일 새로 등록된" if mode == "new" else "최근 7일 계약된"
     rows = []
     for i in sel[:15]:

@@ -239,7 +239,8 @@ def main():
 
     # 최근 35일치 '새로 등록된 거래'를 쌓아 둡니다(주간 글용).
     today = now.strftime("%Y-%m-%d")
-    log = [e for e in load_log() if e[0] != today and e[0] >= (now - timedelta(days=35)).strftime("%Y-%m-%d")]
+    # 같은 날 여러 번 실행돼도 그날 앞서 찾은 거래는 지우지 않고 이어서 쌓습니다.
+    log = [e for e in load_log() if e[0] >= (now - timedelta(days=35)).strftime("%Y-%m-%d")]
     if fresh:
         log += [[today] + f for f in fresh]
     os.makedirs(os.path.dirname(FRESH_LOG), exist_ok=True)
@@ -258,8 +259,10 @@ def main():
         "updated": now.strftime("%Y-%m-%d"),
         "source": "api",
     }
-    if fresh is not None:
-        meta["fresh"], meta["freshMode"] = fresh, fresh_mode
+    today_log = [e[1:] for e in log if e[0] == today]
+    if fresh is not None or today_log:
+        # '오늘 업데이트' = 오늘 실행에서 찾은 새 거래 전체(같은 날 여러 번 돌아도 합쳐서)
+        meta["fresh"], meta["freshMode"] = today_log, "new"
     if fresh7:
         meta["fresh7"] = fresh7
     data = json.dumps({"g": G, "meta": meta}, ensure_ascii=False, separators=(",", ":"))
