@@ -19,6 +19,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, "index.html")
 OUT = os.path.join(ROOT, "data", "coords.json")
 URL = "https://dapi.kakao.com/v2/local/search/keyword.json"
+ADDR_URL = "https://dapi.kakao.com/v2/local/search/address.json"
+ADDR_FILE = os.path.join(ROOT, "data", "apt_addr.json")
 
 
 def norm(s):
@@ -27,10 +29,10 @@ def norm(s):
     return s.lower()
 
 
-def search(key, q):
+def search(key, q, url=URL):
     for i in range(3):
         try:
-            r = requests.get(URL, params={"query": q, "size": 10},
+            r = requests.get(url, params={"query": q, "size": 10},
                              headers={"Authorization": f"KakaoAK {key}"}, timeout=15)
             if r.status_code == 200:
                 return r.json().get("documents", [])
@@ -73,6 +75,19 @@ def pick(docs, gu, dong, apt):
     return [round(float(best["y"]), 6), round(float(best["x"]), 6), best["place_name"], sure]
 
 
+def by_address(key, addr):
+    """국토부 신고 주소(지번 → 도로명 순)로 좌표를 찾습니다. 주소 기준이라 '확실'로 표시."""
+    for a in addr:
+        if not a:
+            continue
+        docs = search(key, "경기 " + a, ADDR_URL)
+        time.sleep(0.1)
+        if docs:
+            d = docs[0]
+            return [round(float(d["y"]), 6), round(float(d["x"]), 6), a, 1, "a"]
+    return None
+
+
 def main():
     key = os.environ.get("KAKAO_REST_KEY", "").strip()
     if not key:
@@ -83,11 +98,17 @@ def main():
     coords = {}
     if os.path.exists(OUT):
         coords = json.load(open(OUT, encoding="utf-8"))
+    addrs = json.load(open(ADDR_FILE, encoding="utf-8")) if os.path.exists(ADDR_FILE) else {}
+    # 주소로 찾은 적이 없는 단지(이름 검색 결과·못 찾음)는 주소가 있으면 다시 찾습니다.
     todo = [(g, d, a) for g, ds in raw["g"].items() for d, apts in ds.items() for a in apts
-            if not coords.get(f"{g}|{d}|{a}")]
+            if not coords.get(f"{g}|{d}|{a}")
+            or (len(coords[f"{g}|{d}|{a}"]) < 5 and any(addrs.get(f"{g}|{d}|{a}", [])))]
     print(f"단지 {sum(len(a) for ds in raw['g'].values() for a in ds.values())}곳 중 위치 찾을 곳 {len(todo)}곳")
     for g, d, a in todo:
-        hit = None
+        hit = by_address(key, addrs.get(f"{g}|{d}|{a}", []))
+        if hit:
+            coords[f"{g}|{d}|{a}"] = hit
+            continue
         for q in (f"수원 {d} {a}", f"수원 {g} {a}", f"{a} 아파트 수원"):
             hit = pick(search(key, q), g, d, a)
             time.sleep(0.15)
