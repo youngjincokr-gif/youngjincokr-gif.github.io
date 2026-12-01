@@ -139,6 +139,9 @@ h1{font-size:26px;margin:4px 0;letter-spacing:-.02em} .sub{color:var(--text-seco
 .crumbs .lvl{font-size:11px;color:var(--text-secondary);border:1px solid var(--border);border-radius:999px;padding:1px 8px;margin-left:6px}
 .navrow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 .fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .flabel{font-size:12px;color:var(--text-secondary)}
+.mapcard #kmap{width:100%;height:320px;border-radius:10px;overflow:hidden;background:var(--accent-soft)}
+.mapcard .mapmsg{display:flex;align-items:center;justify-content:center;height:100%;font-size:14px;color:var(--text-secondary);text-align:center;padding:16px}
+@media (max-width:640px){.mapcard #kmap{height:240px}}
 .chip{font:inherit;font-size:13px;background:transparent;color:var(--text-primary);border:1px solid var(--border);border-radius:999px;padding:4px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed="false"]{opacity:.45}
 select,input[type=search]{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface-1);color:var(--text-primary)}
@@ -307,6 +310,40 @@ document.getElementById('danjiList').innerHTML=DJ.map(o=>`<option value="${esc(o
 const se=document.getElementById('search');
 se.addEventListener('change',()=>{const o=DJ.find(o=>o.label===se.value)||DJ.find(o=>o.j===se.value);if(o){se.value='';go([o.g,o.d,o.j]);}});
 
+/* ---------- 카카오지도 (단지 위치) ---------- */
+const KAKAO_JS_KEY='6694973a96dc585ab8a32cd6dfc8fc19';
+let COORDS=null,coordsP=null,kakaoP=null;
+function loadCoords(){
+  if(!coordsP)coordsP=fetch('data/coords.json?v='+encodeURIComponent(META.updated)).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>COORDS=j);
+  return coordsP;
+}
+function loadKakao(){
+  if(!kakaoP)kakaoP=new Promise((ok,no)=>{
+    if(window.kakao&&kakao.maps){kakao.maps.load(ok);return;}
+    const s=document.createElement('script');
+    s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KAKAO_JS_KEY+'&autoload=false';
+    s.onload=()=>{try{kakao.maps.load(ok);}catch(e){no(e);}};
+    s.onerror=no;document.head.appendChild(s);
+  });
+  return kakaoP;
+}
+function renderMap(p){
+  const box=document.getElementById('kmap');if(!box)return;
+  const key=p.join('|'),msg=t=>{if(document.getElementById('kmap')===box)box.innerHTML=`<div class="mapmsg">${t}</div>`;};
+  loadCoords().then(()=>{
+    const c=COORDS&&COORDS[key];
+    if(!c){msg('이 단지는 아직 위치를 찾지 못했습니다.');return;}
+    return loadKakao().then(()=>{
+      if(document.getElementById('kmap')!==box)return;
+      box.innerHTML='';
+      const pos=new kakao.maps.LatLng(c[0],c[1]);
+      const map=new kakao.maps.Map(box,{center:pos,level:4});
+      map.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
+      const mk=new kakao.maps.Marker({position:pos,map});
+      new kakao.maps.CustomOverlay({position:pos,yAnchor:2.6,map,content:`<div style="background:#fff;border:1px solid #c9ced6;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600;color:#1f2937;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap">${esc(p[2])}</div>`});
+    });
+  }).catch(()=>msg('지도를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'));
+}
 function renderCrumbs(){
   const c=document.getElementById('crumbs');const full=["수원시",...S.path];
   c.innerHTML=full.map((n,i)=>{const cur=i===full.length-1;return `${i?'<span class="sep">›</span>':''}<button class="${cur?'cur':''}" data-i="${i}" ${cur?'aria-current="page"':''}>${esc(n)}</button>`;}).join('')+`<span class="lvl">${LV[S.path.length]} 단위</span>`;
@@ -628,6 +665,7 @@ function render(){
   }else{
     const areas=areaOptions(rows);
     v.innerHTML=`
+    <section class="card mapcard"><h2>${esc(name)} 위치</h2><p class="desc">${esc(S.path[0])} ${esc(S.path[1])} · 카카오지도입니다. 끌어서 옮기고, 휠이나 두 손가락으로 확대·축소할 수 있습니다.</p><div id="kmap"><div class="mapmsg">지도를 불러오는 중…</div></div></section>
     <section class="grid2">
       <div class="card"><h2>${esc(name)} 월별 거래건수</h2>
         <p class="desc">${esc(S.path[0])} ${esc(S.path[1])} · 가는 점선은 ${PA}과 ${PB}의 월평균입니다.</p>
@@ -640,6 +678,7 @@ function render(){
     <section class="card"><h2>전용면적별 요약</h2><p class="desc">면적은 소수점 아래를 버리고 묶었습니다(예: 84.97㎡ → 84㎡). 중위가는 올해 거래의 가운데 값입니다.</p><div class="tscroll" id="areaTbl"></div></section>
     <section class="card"><div class="cardhead"><div><h2>거래 내역</h2><p class="desc">최근 계약 순입니다. 실거래 신고 자료라 호수는 나오지 않습니다.</p></div>${segHTML('txSeg',TYPES,S.tx)}</div>
       <div class="tscroll scrollbox" id="tx"></div></section>`;
+    renderMap(S.path);
     renderLine(document.getElementById('line'),mo);
     renderSlicer(document.getElementById('slicer'),rows);
     renderScatter(document.getElementById('scatter'),rows);

@@ -26,6 +26,11 @@ jobs:
           SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
           RENT_SERVICE_KEY: ${{ secrets.MOLIT_RENT_KEY }}   # 전월세 키가 다를 때만 등록 (없으면 위 키 사용)
         run: .venv/bin/python scripts/update_data.py
+      - name: 단지 위치(좌표) 찾기 — 카카오 지도용
+        continue-on-error: true   # 실패해도 대시보드 데이터는 저장
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+        run: .venv/bin/python scripts/geocode.py
       - name: 블로그용 이미지 만들기
         continue-on-error: true   # 이미지가 실패해도 대시보드 데이터는 저장
         run: |
