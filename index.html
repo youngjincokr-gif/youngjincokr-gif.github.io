@@ -142,6 +142,8 @@ h1{font-size:26px;margin:4px 0;letter-spacing:-.02em} .sub{color:var(--text-seco
 .mapcard #kmap{width:100%;height:320px;border-radius:10px;overflow:hidden;background:var(--accent-soft)}
 .mapcard .mapmsg{display:flex;align-items:center;justify-content:center;height:100%;font-size:14px;color:var(--text-secondary);text-align:center;padding:16px}
 @media (max-width:640px){.mapcard #kmap{height:240px}}
+.ft tbody tr.rowlink{cursor:pointer}
+.ft tbody tr.rowlink:hover{background:var(--accent-soft)}
 .chip{font:inherit;font-size:13px;background:transparent;color:var(--text-primary);border:1px solid var(--border);border-radius:999px;padding:4px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed="false"]{opacity:.45}
 select,input[type=search]{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface-1);color:var(--text-primary)}
@@ -595,13 +597,13 @@ function renderFresh(){
   const rows=list.slice(0,F.n).map((i,idx)=>{
     const d=dv(i),p=dp(i);const cls=d==null?'s':d>0?'r':d<0?'f':'s';
     const dtxt=d==null?'<span class="none">비교 불가</span>':d===0?'<span class="dl s">변동 없음</span>':`<span class="dl ${cls}">${d>0?'▲':'▼'} ${won(Math.abs(d))}<br>(${p>0?'+':''}${p.toFixed(1)}%)</span>`;
-    return `<tr><td><button class="apt" data-i="${idx}">${esc(i.apt)}</button><span class="sub">${esc(i.gu)} ${esc(i.dong)}</span></td>
+    return `<tr class="rowlink" data-i="${idx}" title="${esc(i.apt)} 단지 화면으로 이동"><td><button class="apt" data-i="${idx}">${esc(i.apt)}</button><span class="sub">${esc(i.gu)} ${esc(i.dong)}</span></td>
       <td class="num">전용 ${i.a}㎡</td>
       <td><span class="px">${won(i.v)}원</span><span class="meta">${dt(i)} 계약 · ${i.b?BD(i.b)+' ':''}${FL(i.f)}${F.per==="week"?` · ${i.reg.slice(5).replace('-','/')} 등록`:''}</span></td>
       <td>${i.p?`<span class="px" style="font-weight:600">${won(i.p.v)}원</span><span class="meta">${dt(i.p)} 계약 · ${i.p.b?BD(i.p.b)+' ':''}${FL(i.p.f)}${Math.abs(i.p.a-i.a)>=0.01?` · ${i.p.a}㎡`:''}</span>`:`<span class="none">${FRESH.mode==='new'?'올해·작년':'올해'} 중 같은 면적 거래 없음</span>`}</td>
       <td class="num">${dtxt}</td></tr>`;}).join('');
   host.innerHTML=`<section class="fresh">
-    <div class="fhead"><div><h2>${title}</h2><p class="desc" style="margin:0">${note} 같은 단지·같은 전용면적(소수점 아래 버림)의 <b>직전 거래</b>와 나란히 비교합니다. 단지명을 누르면 그 단지의 해당 면적 화면으로 갑니다.</p></div>
+    <div class="fhead"><div><h2>${title}</h2><p class="desc" style="margin:0">${note} 같은 단지·같은 전용면적(소수점 아래 버림)의 <b>직전 거래</b>와 나란히 비교합니다. 거래 줄을 누르면 그 단지의 해당 면적 화면으로 갑니다.</p></div>
       <div class="ctrls">${has7?segHTML('fP',["오늘 업데이트","최근 7일"],F.per==="week"?"최근 7일":"오늘 업데이트"):''}${segHTML('fT',["매매","전세"],F.t).replace(/>(매매|전세)</g,(m,x)=>`>${x} ${typeCnt[x]}<`)}
         <select id="fGu" aria-label="구">${gus.map(g=>`<option ${g===F.gu?'selected':''}>${g}</option>`).join('')}</select>
         <select id="fSort" aria-label="정렬"><option value="date">최근 계약순</option><option value="up">상승률 높은 순</option><option value="down">하락률 높은 순</option><option value="price">${lab} 높은 순</option></select></div></div>
@@ -615,7 +617,7 @@ function renderFresh(){
   host.querySelector('#fGu').onchange=e=>{F.gu=e.target.value;F.n=20;renderFresh();};
   host.querySelector('#fSort').onchange=e=>{F.sort=e.target.value;renderFresh();};
   const mb=host.querySelector('#fMore');if(mb)mb.onclick=()=>{F.n+=30;renderFresh();};
-  host.querySelectorAll('.apt').forEach(b=>b.onclick=()=>goDanji(list[+b.dataset.i]));
+  host.querySelectorAll('tr.rowlink').forEach(r=>r.onclick=()=>goDanji(list[+r.dataset.i]));  // 줄 어디를 눌러도 이동(단지명 버튼 클릭도 여기로 전달)
 }
 function renderGuide(){
   const g=document.getElementById('guide');const lv=S.path.length;
