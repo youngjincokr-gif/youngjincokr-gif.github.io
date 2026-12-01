@@ -139,6 +139,13 @@ h1{font-size:26px;margin:4px 0;letter-spacing:-.02em} .sub{color:var(--text-seco
 .crumbs .lvl{font-size:11px;color:var(--text-secondary);border:1px solid var(--border);border-radius:999px;padding:1px 8px;margin-left:6px}
 .navrow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 .fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .flabel{font-size:12px;color:var(--text-secondary)}
+.extlinks{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px}
+.extlinks .flabel{margin-right:4px}
+.extlinks a{font-size:13px;font-weight:600;text-decoration:none;color:var(--text-primary);border:1px solid var(--border);border-radius:999px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface,transparent)}
+.extlinks a:hover{background:var(--accent-soft)}
+.extlinks a i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.extlinks .note{font-size:12px;color:var(--text-secondary);flex-basis:100%}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2937;color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:90vw;text-align:center}
 .chip{font:inherit;font-size:13px;background:transparent;color:var(--text-primary);border:1px solid var(--border);border-radius:999px;padding:4px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed="false"]{opacity:.45}
 select,input[type=search]{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface-1);color:var(--text-primary)}
@@ -307,6 +314,30 @@ document.getElementById('danjiList').innerHTML=DJ.map(o=>`<option value="${esc(o
 const se=document.getElementById('search');
 se.addEventListener('change',()=>{const o=DJ.find(o=>o.label===se.value)||DJ.find(o=>o.j===se.value);if(o){se.value='';go([o.g,o.d,o.j]);}});
 
+/* ---------- 단지 바깥 링크(지도·시세 사이트) ---------- */
+function extLinksHTML(p){
+  const [gu,dong,apt]=p,q=encodeURIComponent(`수원 ${dong} ${apt}`);
+  const L=[
+    ['네이버지도',`https://map.naver.com/p/search/${q}`,'#03c75a',0],
+    ['카카오맵',`https://map.kakao.com/link/search/${q}`,'#fee500',0],
+    ['호갱노노','https://hogangnono.com/','#ff5a5f',1],
+    ['아실','https://asil.kr/','#2f6fed',1]];
+  return `<section class="card extlinks" aria-label="다른 사이트에서 이 단지 보기"><span class="flabel">이 단지 다른 곳에서 보기</span>${
+    L.map(([n,u,c,cp])=>`<a href="${u}" target="_blank" rel="noopener" ${cp?`data-copy="${esc(apt)}"`:''}><i style="background:${c}"></i>${n} ↗</a>`).join('')
+  }<span class="note">네이버지도·카카오맵은 단지 검색 결과가 바로 열립니다. 호갱노노·아실은 검색 주소를 공개하지 않아 첫 화면이 열리며, 단지명이 복사되니 검색창에 붙여넣기 하세요.</span></section>`;
+}
+function bindExtLinks(){
+  document.querySelectorAll('.extlinks a[data-copy]').forEach(a=>a.addEventListener('click',()=>{
+    const s=a.dataset.copy;
+    try{navigator.clipboard.writeText(s).then(()=>toast(`‘${s}’ 복사됨 · 검색창에 붙여넣기 하세요`),()=>toast(`검색창에 ‘${s}’를 입력하세요`));}
+    catch(e){toast(`검색창에 ‘${s}’를 입력하세요`);}
+  }));
+}
+function toast(msg){
+  let el=document.getElementById('toast');
+  if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el);}
+  el.textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,3500);
+}
 function renderCrumbs(){
   const c=document.getElementById('crumbs');const full=["수원시",...S.path];
   c.innerHTML=full.map((n,i)=>{const cur=i===full.length-1;return `${i?'<span class="sep">›</span>':''}<button class="${cur?'cur':''}" data-i="${i}" ${cur?'aria-current="page"':''}>${esc(n)}</button>`;}).join('')+`<span class="lvl">${LV[S.path.length]} 단위</span>`;
@@ -627,7 +658,7 @@ function render(){
     document.querySelectorAll('#hmSeg button').forEach(b=>b.onclick=()=>{S.hm=b.dataset.v;document.querySelectorAll('#hmSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHeat(document.getElementById('heat'),list);});
   }else{
     const areas=areaOptions(rows);
-    v.innerHTML=`
+    v.innerHTML=`${extLinksHTML(S.path)}
     <section class="grid2">
       <div class="card"><h2>${esc(name)} 월별 거래건수</h2>
         <p class="desc">${esc(S.path[0])} ${esc(S.path[1])} · 가는 점선은 ${PA}과 ${PB}의 월평균입니다.</p>
@@ -638,8 +669,9 @@ function render(){
         <div id="scatter"></div></div>
     </section>
     <section class="card"><h2>전용면적별 요약</h2><p class="desc">면적은 소수점 아래를 버리고 묶었습니다(예: 84.97㎡ → 84㎡). 중위가는 올해 거래의 가운데 값입니다.</p><div class="tscroll" id="areaTbl"></div></section>
-    <section class="card"><div class="cardhead"><div><h2>거래 내역</h2><p class="desc">최근 계약 순입니다. 실거래 신고 자료라 동·호수는 나오지 않습니다.</p></div>${segHTML('txSeg',TYPES,S.tx)}</div>
+    <section class="card"><div class="cardhead"><div><h2>거래 내역</h2><p class="desc">최근 계약 순입니다. 실거래 신고 자료라 호수는 나오지 않습니다.</p></div>${segHTML('txSeg',TYPES,S.tx)}</div>
       <div class="tscroll scrollbox" id="tx"></div></section>`;
+    bindExtLinks();
     renderLine(document.getElementById('line'),mo);
     renderSlicer(document.getElementById('slicer'),rows);
     renderScatter(document.getElementById('scatter'),rows);
