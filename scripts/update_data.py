@@ -164,6 +164,20 @@ def main():
         hist.setdefault((gu, dong, apt, kind, int(area)), []).append((y, m, d, area, floor, price, bldg))
     sale_max = rent_max = ""
 
+    ADDR = {}
+
+    def note_addr(gu, dong, apt, it):
+        """단지 주소(지번·도로명)를 기록합니다. 위치 확인·좌표 찾기용."""
+        a = ADDR.setdefault(f"{gu}|{dong}|{apt}", ["", ""])
+        jb = (it.get("jibun") or "").strip()
+        if jb and not a[0]:
+            a[0] = f"수원시 {gu} {dong} {jb}"
+        rn = (it.get("roadNm") or it.get("roadnm") or "").strip()
+        if rn and not a[1]:
+            bon = (it.get("roadNmBonbun") or "").lstrip("0")
+            bu = (it.get("roadNmBubun") or "").lstrip("0")
+            a[1] = f"수원시 {gu} {rn}" + (f" {bon}" if bon else "") + (f"-{bu}" if bu else "")
+
     def node(gu, dong, apt):
         return G.setdefault(gu, {}).setdefault(dong, {}).setdefault(apt, {"s": [], "r": []})
 
@@ -179,6 +193,7 @@ def main():
                 rec = [m, d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("dealAmount"), int),
                        (it.get("aptDong") or "").strip()]
                 node(gu, dong, apt)["s"].append(rec)
+                note_addr(gu, dong, apt, it)
                 add_hist(0, gu, dong, apt, year, *rec)
                 n_s += 1
                 sale_max = max(sale_max, f"{year}-{m:02d}-{d:02d}")
@@ -191,6 +206,7 @@ def main():
                        rent, 1 if rent > 0 else 0, {"신규": 0, "갱신": 1}.get(ctype, 2),
                        1 if it.get("useRRRight", "") == "사용" else 0]
                 node(gu, dong, apt)["r"].append(rec)
+                note_addr(gu, dong, apt, it)
                 if rent == 0:
                     add_hist(1, gu, dong, apt, year, *rec[:5])
                 n_r += 1
@@ -237,6 +253,16 @@ def main():
                     fresh.append([kind, gu, dong, apt, year, m, d, area, floor, price, list(p) if p else 0, bldg])
     print("새로 등록된 거래:", "비교 생략" if fresh is None else f"{len(fresh)}건")
 
+    # 단지 주소 저장(이전 기록과 합침)
+    addr_path = os.path.join(os.path.dirname(FRESH_LOG), "apt_addr.json")
+    old = {}
+    if os.path.exists(addr_path):
+        old = json.load(open(addr_path, encoding="utf-8"))
+    for k, v in ADDR.items():
+        o = old.get(k, ["", ""])
+        old[k] = [o[0] or v[0], o[1] or v[1]]
+    with open(addr_path, "w", encoding="utf-8") as f:
+        json.dump(old, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     # 최근 35일치 '새로 등록된 거래'를 쌓아 둡니다(주간 글용).
     today = now.strftime("%Y-%m-%d")
     # 같은 날 여러 번 실행돼도 그날 앞서 찾은 거래는 지우지 않고 이어서 쌓습니다.
