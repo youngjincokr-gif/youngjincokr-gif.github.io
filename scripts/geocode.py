@@ -66,7 +66,8 @@ def pick(docs, gu, dong, apt):
             s -= 2
         if s > best_s:
             best, best_s = d, s
-    if not best:
+    # 아파트도 아니고 이름도 안 맞는 후보(가게·수리업체 등)는 버림
+    if not best or best_s < 3:
         return None
     sure = 1 if best_s >= 6 else 0
     return [round(float(best["y"]), 6), round(float(best["x"]), 6), best["place_name"], sure]
