@@ -182,6 +182,7 @@ table.tm{border-collapse:collapse;width:100%;font-size:13px}
 .tm tbody tr.click:hover td{background:var(--accent-soft)}
 .tm .nm{font-weight:600;white-space:nowrap}
 .tm .go{color:var(--text-secondary);font-size:12px}
+.ty{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:0 6px;margin-left:4px;border-radius:5px;background:var(--accent-soft);color:var(--text-primary);white-space:nowrap}
 .cellwrap{display:flex;align-items:center;gap:8px}
 .cellwrap .pc{font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-secondary);line-height:1.4;min-width:82px}
 table.hm{border-collapse:separate;border-spacing:2px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
@@ -277,6 +278,16 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
 const won=v=>{if(v==null)return '-';v=Math.round(v);const e=Math.floor(v/10000),r=v%10000;return e?(e+'억'+(r?' '+fmt(r)+'만':'')):fmt(r)+'만';};
+/* ---------- 단지별 타입표 (전용면적 → 타입) ----------
+   단지를 추가하려면 "구/동/단지명" 한 줄과 {"전용면적":"타입"}을 넣으면 됩니다.
+   전용면적은 국토부 실거래 자료 값 그대로(소수 둘째 자리까지) 적습니다. */
+const APT_TYPES={
+  "영통구/이의동/자연앤힐스테이트":{"84.46":"A","84.49":"B","84.39":"C","84.53":"D","84.55":"E","84.50":"F","84.63":"G","84.68":"H","84.74":"I","84.41":"J","84.37":"K","84.28":"L"}
+};
+const typeMap=(g,d,j)=>APT_TYPES[g+'/'+d+'/'+j]||null;
+const TY=(m,a)=>m&&m[(+a).toFixed(2)]||'';
+const AL=(m,a)=>{const t=TY(m,a);return `${a}㎡${t?`<span class="ty">${t}타입</span>`:''}`;};
+const LM=()=>S.path.length===3?typeMap(...S.path):null; // 지금 보는 단지의 타입표
 const S={path:[],types:new Set(TYPES),hm:"매매",tx:"매매",sc:"매매",area:"all"};
 
 /* ---------- data access ---------- */
@@ -369,7 +380,7 @@ function renderKpis(rows,mo){
   const sp=rows.s.map(x=>x[4]), pp=rows.s.map(x=>x[4]/x[2]);
   const last=[...rows.s].sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0];
   h+=`<div class="kpi"><div class="k">매매 중위가 (1~${M}월)</div><div class="v" style="font-size:22px">${won(median(sp))}<small>원</small></div>
-    <div class="d">전용 ㎡당 중위 ${fmt(median(pp)||0)}만원${last&&S.path.length===3?`<br>최근 거래 ${last[0]}/${last[1]} · ${last[2]}㎡ ${last[5]?BD(last[5])+' ':''}${FL(last[3])} ${won(last[4])}원`:''}</div></div>`;
+    <div class="d">전용 ㎡당 중위 ${fmt(median(pp)||0)}만원${last&&S.path.length===3?`<br>최근 거래 ${last[0]}/${last[1]} · ${AL(LM(),last[2])} ${last[5]?BD(last[5])+' ':''}${FL(last[3])} ${won(last[4])}원`:''}</div></div>`;
   document.getElementById('kpis').innerHTML=h;
 }
 
@@ -475,7 +486,7 @@ function renderScatter(host,rows){
   const doy=p=>(p.m-1)*30.5+p.d;
   const mx=pts.reduce((b,p)=>p.v>b.v||(p.v===b.v&&doy(p)>doy(b))?p:b,pts[0]);
   const med=median(pts.map(p=>p.v));
-  note.innerHTML=`<b>최고 ${won(mx.v)}원</b> (${YR}.${mx.m}.${mx.d} · ${mx.a}㎡ · ${FL(mx.f)}) &nbsp;·&nbsp; 중위 ${won(med)}원 &nbsp;·&nbsp; ${pts.length}건`;
+  note.innerHTML=`<b>최고 ${won(mx.v)}원</b> (${YR}.${mx.m}.${mx.d} · ${AL(LM(),mx.a)} · ${FL(mx.f)}) &nbsp;·&nbsp; 중위 ${won(med)}원 &nbsp;·&nbsp; ${pts.length}건`;
   const W=Math.max(host.clientWidth,300),H=300,top=30,bot=26,left=58,right=14,ph=H-top-bot,pw=W-left-right;
   const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':lab+' 산점도'},host);
   const X=v=>left+(v-1)/(M*30.5)*pw;
@@ -488,14 +499,14 @@ function renderScatter(host,rows){
   // max guide line
   el('line',{x1:left,x2:W-right,y1:Y(mx.v),y2:Y(mx.v),stroke:css('--text-primary'),'stroke-width':1,'stroke-dasharray':'3 3',opacity:.5},svg);
   const col=`var(${isS?TV["매매"]:TV["전세"]})`;
-  const tipH=p=>`<b>${YR}.${p.m}.${p.d}${p===mx?' · 최고가':''}</b><div class="tr"><span>${lab}</span><b>${won(p.v)}원</b></div><div class="tr"><span>전용면적</span><b>${p.a}㎡</b></div>${p.b?`<div class="tr"><span>동</span><b>${BD(p.b)}</b></div>`:''}<div class="tr"><span>층</span><b>${FL(p.f)}</b></div>${isS?'':`<div class="tr"><span>계약</span><b>${['신규','갱신','정보없음'][p.g]}</b></div>`}`;
+  const tipH=p=>`<b>${YR}.${p.m}.${p.d}${p===mx?' · 최고가':''}</b><div class="tr"><span>${lab}</span><b>${won(p.v)}원</b></div><div class="tr"><span>전용면적</span><b>${AL(LM(),p.a)}</b></div>${p.b?`<div class="tr"><span>동</span><b>${BD(p.b)}</b></div>`:''}<div class="tr"><span>층</span><b>${FL(p.f)}</b></div>${isS?'':`<div class="tr"><span>계약</span><b>${['신규','갱신','정보없음'][p.g]}</b></div>`}`;
   pts.forEach(p=>{if(p===mx)return;const c=el('circle',{cx:X(doy(p)),cy:Y(p.v),r:5,fill:col,'fill-opacity':.7,stroke:css('--surface-1'),'stroke-width':1.5},svg);
     c.onmousemove=e=>showTip(tipH(p),e);c.onmouseleave=hideTip;});
   // highlight max
   const cx=X(doy(mx)),cy=Y(mx.v);
   el('circle',{cx,cy,r:10,fill:'none',stroke:css('--text-primary'),'stroke-width':2},svg);
   const mc=el('circle',{cx,cy,r:6,fill:col,stroke:css('--surface-1'),'stroke-width':1.5},svg);
-  const lt=`최고 ${won(mx.v)} · ${mx.m}/${mx.d} · ${Math.floor(mx.a)}㎡ ${FL(mx.f)}`;
+  const lt=`최고 ${won(mx.v)} · ${mx.m}/${mx.d} · ${TY(LM(),mx.a)?TY(LM(),mx.a)+'타입 ':''}${Math.floor(mx.a)}㎡ ${FL(mx.f)}`;
   const tw=lt.length*11.5+16; let lx=cx-tw/2; lx=Math.max(left,Math.min(W-right-tw,lx)); const ly=Math.max(2,cy-34);
   el('rect',{x:lx,y:ly,width:tw,height:20,rx:5,fill:css('--text-primary')},svg);
   const tt=el('text',{x:lx+tw/2,y:ly+14,'text-anchor':'middle','font-size':11.5,'font-weight':700},svg);tt.textContent=lt;tt.style.fill=css('--surface-1');
@@ -505,6 +516,18 @@ function areaOptions(rows){const m={};rows.s.forEach(x=>{const k=areaKey(x[2]);m
 
 /* ---------- leaf: area summary ---------- */
 function renderAreaTable(host,rows){
+  const tm=LM();
+  if(tm){ // 타입표가 있는 단지는 타입별로 묶기 (표에 없는 면적은 면적 그대로)
+    const kOf=a=>TY(tm,a)||('㎡'+(+a).toFixed(2));
+    const lab=k=>k[0]==='㎡'?`전용 ${+k.slice(1)}㎡`:`${k}타입 <span class="go">${Object.keys(tm).find(a=>tm[a]===k)}㎡</span>`;
+    const set=new Set([...rows.s,...rows.r].map(x=>kOf(x[2])));
+    const ks=[...set].sort((a,b)=>(a[0]==='㎡')-(b[0]==='㎡')||a.localeCompare(b));
+    let h=`<table class="tm"><thead><tr><th>타입(전용면적)</th><th style="text-align:right">매매 건수</th><th style="text-align:right">매매 중위가</th><th style="text-align:right">최근 매매</th><th style="text-align:right">전세 건수</th><th style="text-align:right">전세 중위 보증금</th><th style="text-align:right">월세 건수</th><th style="text-align:right">월세 중위(보증금/월)</th></tr></thead><tbody>`;
+    ks.forEach(k=>{const s=rows.s.filter(x=>kOf(x[2])===k),j=rows.r.filter(x=>kOf(x[2])===k&&x[6]===0),w=rows.r.filter(x=>kOf(x[2])===k&&x[6]===1);
+      const last=[...s].sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0];
+      h+=`<tr><td class="nm">${lab(k)}</td><td class="num">${s.length||'-'}</td><td class="num">${won(median(s.map(x=>x[4])))}</td><td class="num">${last?`${won(last[4])} <span class="go">${last[0]}/${last[1]}</span>`:'-'}</td><td class="num">${j.length||'-'}</td><td class="num">${won(median(j.map(x=>x[4])))}</td><td class="num">${w.length||'-'}</td><td class="num">${w.length?won(median(w.map(x=>x[4])))+' / '+fmt(median(w.map(x=>x[5])))+'만':'-'}</td></tr>`;});
+    host.innerHTML=h+'</tbody></table>';return;
+  }
   const ks=areaOptions(rows);
   let h=`<table class="tm"><thead><tr><th>전용면적</th><th style="text-align:right">매매 건수</th><th style="text-align:right">매매 중위가</th><th style="text-align:right">최근 매매</th><th style="text-align:right">전세 건수</th><th style="text-align:right">전세 중위 보증금</th><th style="text-align:right">월세 건수</th><th style="text-align:right">월세 중위(보증금/월)</th></tr></thead><tbody>`;
   ks.forEach(k=>{const s=rows.s.filter(x=>areaKey(x[2])===k),j=rows.r.filter(x=>areaKey(x[2])===k&&x[6]===0),w=rows.r.filter(x=>areaKey(x[2])===k&&x[6]===1);
@@ -520,7 +543,7 @@ function renderTx(host,rows){
   else{list=rows.r.filter(x=>x[6]===(t==="월세"?1:0)).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);head=`<th>계약일</th><th style="text-align:right">전용면적</th><th style="text-align:right">층</th><th style="text-align:right">보증금</th>${t==="월세"?'<th style="text-align:right">월세</th>':''}<th>계약구분</th><th>갱신요구권</th>`;}
   if(!list.length){host.innerHTML=`<p class="empty">올해 ${t} 거래가 없습니다.</p>`;return;}
   let h=`<table class="tm tx"><thead><tr>${head}</tr></thead><tbody>`;
-  list.forEach(x=>{h+=`<tr><td>${YR}.${String(x[0]).padStart(2,'0')}.${String(x[1]).padStart(2,'0')}</td><td class="num">${x[2]}㎡</td>${t==="매매"?`<td class="num">${BD(x[5])||'<span class="go">미공개</span>'}</td>`:''}<td class="num">${FL(x[3])}</td><td class="num">${won(x[4])}</td>`;
+  list.forEach(x=>{h+=`<tr><td>${YR}.${String(x[0]).padStart(2,'0')}.${String(x[1]).padStart(2,'0')}</td><td class="num">${AL(LM(),x[2])}</td>${t==="매매"?`<td class="num">${BD(x[5])||'<span class="go">미공개</span>'}</td>`:''}<td class="num">${FL(x[3])}</td><td class="num">${won(x[4])}</td>`;
     if(t==="매매")h+=`<td class="num">${fmt(x[4]/x[2])}만</td>`;else{if(t==="월세")h+=`<td class="num">${fmt(x[5])}만</td>`;h+=`<td>${['신규','갱신','정보없음'][x[7]]}</td><td>${x[8]?'사용':'-'}</td>`;}
     h+='</tr>';});
   host.innerHTML=h+'</tbody></table>';
@@ -604,9 +627,9 @@ function renderFresh(){
     const d=dv(i),p=dp(i);const cls=d==null?'s':d>0?'r':d<0?'f':'s';
     const dtxt=d==null?'<span class="none">비교 불가</span>':d===0?'<span class="dl s">변동 없음</span>':`<span class="dl ${cls}">${d>0?'▲':'▼'} ${won(Math.abs(d))}<br>(${p>0?'+':''}${p.toFixed(1)}%)</span>`;
     return `<tr class="rowlink" data-i="${idx}" title="${esc(i.apt)} 단지 화면으로 이동"><td><button class="apt" data-i="${idx}">${esc(i.apt)}</button><span class="sub">${esc(i.gu)} ${esc(i.dong)}</span></td>
-      <td class="num">전용 ${i.a}㎡</td>
+      <td class="num">전용 ${AL(typeMap(i.gu,i.dong,i.apt),i.a)}</td>
       <td><span class="px">${won(i.v)}원</span><span class="meta">${dt(i)} 계약 · ${i.b?BD(i.b)+' ':''}${FL(i.f)}${F.per==="week"?` · ${i.reg.slice(5).replace('-','/')} 등록`:''}</span></td>
-      <td>${i.p?`<span class="px" style="font-weight:600">${won(i.p.v)}원</span><span class="meta">${dt(i.p)} 계약 · ${i.p.b?BD(i.p.b)+' ':''}${FL(i.p.f)}${Math.abs(i.p.a-i.a)>=0.01?` · ${i.p.a}㎡`:''}</span>`:`<span class="none">${FRESH.mode==='new'?'올해·작년':'올해'} 중 같은 면적 거래 없음</span>`}</td>
+      <td>${i.p?`<span class="px" style="font-weight:600">${won(i.p.v)}원</span><span class="meta">${dt(i.p)} 계약 · ${i.p.b?BD(i.p.b)+' ':''}${FL(i.p.f)}${Math.abs(i.p.a-i.a)>=0.01?` · ${AL(typeMap(i.gu,i.dong,i.apt),i.p.a)}`:''}</span>`:`<span class="none">${FRESH.mode==='new'?'올해·작년':'올해'} 중 같은 면적 거래 없음</span>`}</td>
       <td class="num">${dtxt}</td></tr>`;}).join('');
   host.innerHTML=`<section class="fresh">
     <div class="fhead"><div><h2>${title}</h2><p class="desc" style="margin:0">${note} 같은 단지·같은 전용면적(소수점 아래 버림)의 <b>직전 거래</b>와 나란히 비교합니다. 거래 줄을 누르면 그 단지의 해당 면적 화면으로 갑니다.</p></div>
@@ -684,7 +707,7 @@ function render(){
         <div class="flabel" style="margin-bottom:4px">전용면적 선택</div><div class="slicer" id="slicer"></div><p class="maxnote" id="maxnote"></p>
         <div id="scatter"></div></div>
     </section>
-    <section class="card"><h2>전용면적별 요약</h2><p class="desc">면적은 소수점 아래를 버리고 묶었습니다(예: 84.97㎡ → 84㎡). 중위가는 올해 거래의 가운데 값입니다.</p><div class="tscroll" id="areaTbl"></div></section>
+    <section class="card"><h2>${LM()?'타입별 요약':'전용면적별 요약'}</h2><p class="desc">${LM()?'전용면적으로 타입을 구분했습니다(광개토부동산 정리 타입표 기준). 타입표에 없는 면적은 면적 그대로 표시합니다.':'면적은 소수점 아래를 버리고 묶었습니다(예: 84.97㎡ → 84㎡).'} 중위가는 올해 거래의 가운데 값입니다.</p><div class="tscroll" id="areaTbl"></div></section>
     <section class="card"><div class="cardhead"><div><h2>거래 내역</h2><p class="desc">최근 계약 순입니다. 실거래 신고 자료라 호수는 나오지 않습니다.</p></div>${segHTML('txSeg',TYPES,S.tx)}</div>
       <div class="tscroll scrollbox" id="tx"></div></section>`;
     renderMap(S.path);
