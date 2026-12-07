@@ -275,7 +275,7 @@ def danji_images(page, data, conf, prefix):
     if sale:
         recent = sorted(sale, key=lambda x: (x[0], x[1]), reverse=True)[:10]
         rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>전용 {x[2]}㎡</td>'
-                       f'<td class="r">{bd(x[5]) if len(x) > 5 and x[5] else "<span class=mut>미공개</span>"}</td><td class="r">{x[3]}층</td>'
+                       f'<td class="r">{bd(x[5]) if len(x) > 5 and x[5] else "<span class=mut>등기 전 미공개</span>"}</td><td class="r">{x[3]}층</td>'
                        f'<td class="r"><span class="px">{won(x[4])}원</span></td></tr>' for x in recent)
         save("recent", f'<span class="tag">최근 매매 실거래</span><h1>{esc(name)} 최근 매매 10건</h1>'
                        f'<div class="sub">{esc(conf["dong"])} · 최근 계약 순</div>'

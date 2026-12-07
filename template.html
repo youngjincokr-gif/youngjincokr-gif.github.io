@@ -543,7 +543,7 @@ function renderTx(host,rows){
   else{list=rows.r.filter(x=>x[6]===(t==="월세"?1:0)).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);head=`<th>계약일</th><th style="text-align:right">전용면적</th><th style="text-align:right">층</th><th style="text-align:right">보증금</th>${t==="월세"?'<th style="text-align:right">월세</th>':''}<th>계약구분</th><th>갱신요구권</th>`;}
   if(!list.length){host.innerHTML=`<p class="empty">올해 ${t} 거래가 없습니다.</p>`;return;}
   let h=`<table class="tm tx"><thead><tr>${head}</tr></thead><tbody>`;
-  list.forEach(x=>{h+=`<tr><td>${YR}.${String(x[0]).padStart(2,'0')}.${String(x[1]).padStart(2,'0')}</td><td class="num">${AL(LM(),x[2])}</td>${t==="매매"?`<td class="num">${BD(x[5])||'<span class="go">미공개</span>'}</td>`:''}<td class="num">${FL(x[3])}</td><td class="num">${won(x[4])}</td>`;
+  list.forEach(x=>{h+=`<tr><td>${YR}.${String(x[0]).padStart(2,'0')}.${String(x[1]).padStart(2,'0')}</td><td class="num">${AL(LM(),x[2])}</td>${t==="매매"?`<td class="num">${BD(x[5])||'<span class="go" title="소유권 이전등기 전이라 국토부가 동 정보를 아직 공개하지 않았습니다">등기 전 미공개</span>'}</td>`:''}<td class="num">${FL(x[3])}</td><td class="num">${won(x[4])}</td>`;
     if(t==="매매")h+=`<td class="num">${fmt(x[4]/x[2])}만</td>`;else{if(t==="월세")h+=`<td class="num">${fmt(x[5])}만</td>`;h+=`<td>${['신규','갱신','정보없음'][x[7]]}</td><td>${x[8]?'사용':'-'}</td>`;}
     h+='</tr>';});
   host.innerHTML=h+'</tbody></table>';
@@ -724,7 +724,7 @@ function render(){
 const GUS=Object.keys(G);const ALLGU=["장안구","권선구","팔달구","영통구"];const MISS=ALLGU.filter(g=>!GUS.includes(g));
 document.getElementById('eyebrow').textContent=`실거래 동향 · 경기도 수원시 · ${YR}년 1월~${M}월 · ${META.updated} 갱신`;
 document.getElementById('notice').innerHTML=`<b>읽는 법</b> · ${META.saleMax}까지 계약된 건입니다(${META.updated} 기준 자동 갱신). ${PART?`${PARTM}은 진행 중이라 증감 판단에서 뺐습니다. `:''}실거래 신고는 계약 후 30일 안에 하면 되므로 최근 1~2개월 건수는 이후 더 늘 수 있습니다.${MISS.length?` <b>${MISS.join('·')}는 자료에 없어</b> ${GUS.join('·')}만 집계했습니다.`:''}`;
-document.getElementById('foot').innerHTML=`자료: 국토교통부 아파트 매매·전월세 실거래가(공공데이터포털 API) 중 수원시 ${YR}년 계약분 · 매매 ${fmt(META.nS)}건, 전·월세 ${fmt(META.nR)}건${META.nCancel?` (해제 신고된 매매 ${fmt(META.nCancel)}건 제외)`:''}.<br>단지명·법정동은 원자료 표기를 따릅니다. 면적은 모두 전용면적(㎡)이며, ㎡당 가격도 전용면적 기준입니다. 매매의 '동'은 소유권 이전등기를 마친 거래만 공개되므로 최근 거래는 '미공개'로 보일 수 있습니다(전·월세는 동 정보가 공개되지 않습니다).${META.floorTier?' 층은 단지마다 올해·작년에 거래된 가장 높은 층을 기준으로 저층·중층·고층(각 3분의 1)으로 나눈 추정입니다.':''}`;
+document.getElementById('foot').innerHTML=`자료: 국토교통부 아파트 매매·전월세 실거래가(공공데이터포털 API) 중 수원시 ${YR}년 계약분 · 매매 ${fmt(META.nS)}건, 전·월세 ${fmt(META.nR)}건${META.nCancel?` (해제 신고된 매매 ${fmt(META.nCancel)}건 제외)`:''}.<br>단지명·법정동은 원자료 표기를 따릅니다. 면적은 모두 전용면적(㎡)이며, ㎡당 가격도 전용면적 기준입니다. 매매의 '동'은 소유권 이전등기를 마친 거래만 공개되므로 등기가 끝나지 않은 최근 거래는 '등기 전 미공개'로 표시되며, 등기 후 자동으로 채워집니다(전·월세는 동 정보가 공개되지 않습니다).${META.floorTier?' 층은 단지마다 올해·작년에 거래된 가장 높은 층을 기준으로 저층·중층·고층(각 3분의 1)으로 나눈 추정입니다.':''}`;
 
 S.path=fromHash();S.area=defaultArea(S.path);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150);});
