@@ -128,7 +128,7 @@ def weekly_image(page, data, conf, mode, items, path):
             prev = f'<span class="px">{won(p[5])}원</span><span class="mut">{str(p[0])[2:]}.{p[1]}.{p[2]} · {p[4]}층</span>'
         else:
             ch, prev = '<span class="eq">-</span>', '<span class="mut">같은 면적 직전 거래 없음</span>'
-        rows.append(f'<tr><td><span class="apt">{esc(i["apt"])}</span><span class="mut">{esc(i["dong"])} · 전용 {i["a"]}㎡</span></td>'
+        rows.append(f'<tr><td><span class="apt">{esc(i["apt"])}</span><span class="mut">{esc(i["dong"])} · {area_txt(f'{i["gu"]}|{i["dong"]}|{i["apt"]}', i["a"])}</span></td>'
                     f'<td><span class="px">{won(i["v"])}원</span><span class="mut">{str(i["y"])[2:]}.{i["m"]}.{i["d"]} 계약 · {(bd(i.get("b")) + " ") if i.get("b") else ""}{i["f"]}층</span></td>'
                     f'<td>{prev}</td><td class="r">{ch}</td></tr>')
     more = f'<p class="note">※ 표에는 최근 계약 순 15건만 실었습니다(전체 {len(sel)}건은 대시보드에서 확인).</p>' if len(sel) > 15 else ""
@@ -189,6 +189,15 @@ def scatter_svg(pts, M, color, label_fmt):
     return f'<svg width="{W}" height="{H}">{"".join(g)}</svg>', top, med
 
 
+TYPES = {}   # blog_config.json 의 "types": {"구|동|단지": {"84.46": "A", ...}}
+
+
+def area_txt(key, a):
+    """전용면적 표시. 타입표가 있는 단지면 '전용 84.46㎡ (84A)'처럼 타입을 붙입니다."""
+    tp = TYPES.get(key, {}).get(f"{float(a):.2f}")
+    return f"전용 {a}㎡" + (f" ({int(float(a))}{tp})" if tp else "")
+
+
 def main_area(rows):
     cnt = {}
     for x in rows:
@@ -203,6 +212,7 @@ def danji_images(page, data, conf, prefix):
         print("단지를 찾지 못했습니다:", conf)
         return []
     yr, M, name = meta["year"], meta["months"], conf["apt"]
+    key = f'{conf["gu"]}|{conf["dong"]}|{conf["apt"]}'
     upd = meta["updated"]
     sale = o["s"]
     jeon = [x for x in o["r"] if x[6] == 0]
@@ -274,7 +284,7 @@ def danji_images(page, data, conf, prefix):
     # 4) 최근 매매 10건 (동 포함)
     if sale:
         recent = sorted(sale, key=lambda x: (x[0], x[1]), reverse=True)[:10]
-        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>전용 {x[2]}㎡</td>'
+        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>{area_txt(key, x[2])}</td>'
                        f'<td class="r">{bd(x[5]) if len(x) > 5 and x[5] else "<span class=mut>등기 전 미공개</span>"}</td><td class="r">{x[3]}층</td>'
                        f'<td class="r"><span class="px">{won(x[4])}원</span></td></tr>' for x in recent)
         save("recent", f'<span class="tag">최근 매매 실거래</span><h1>{esc(name)} 최근 매매 10건</h1>'
@@ -286,7 +296,7 @@ def danji_images(page, data, conf, prefix):
     # 5) 최근 전세 10건
     if jeon:
         recent = sorted(jeon, key=lambda x: (x[0], x[1]), reverse=True)[:10]
-        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>전용 {x[2]}㎡</td><td class="r">{x[3]}층</td>'
+        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>{area_txt(key, x[2])}</td><td class="r">{x[3]}층</td>'
                        f'<td class="r"><span class="px">{won(x[4])}원</span></td><td class="r">{ctype(x)}</td></tr>' for x in recent)
         save("jeonse-recent", f'<span class="tag">최근 전세 실거래</span><h1>{esc(name)} 최근 전세 10건</h1>'
                               f'<div class="sub">{esc(conf["dong"])} · 최근 계약 순</div>'
@@ -296,7 +306,7 @@ def danji_images(page, data, conf, prefix):
     # 6) 최근 월세(반전세) 10건
     if wol:
         recent = sorted(wol, key=lambda x: (x[0], x[1]), reverse=True)[:10]
-        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>전용 {x[2]}㎡</td><td class="r">{x[3]}층</td>'
+        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>{area_txt(key, x[2])}</td><td class="r">{x[3]}층</td>'
                        f'<td class="r"><span class="px">{won(x[4])}원 / {x[5]:,}만원</span></td><td class="r">{ctype(x)}</td></tr>' for x in recent)
         save("wolse-recent", f'<span class="tag">최근 월세 실거래</span><h1>{esc(name)} 최근 월세·반전세 10건</h1>'
                              f'<div class="sub">{esc(conf["dong"])} · 보증금 / 월세 · 최근 계약 순</div>'
@@ -319,6 +329,7 @@ figure{{background:#fff;border:1px solid #e4e4e0;border-radius:12px;padding:12px
 
 def main():
     data, cfg = load()
+    TYPES.update(cfg.get("types", {}))
     os.makedirs(OUT, exist_ok=True)
     mode, items = fresh_week(data)
     made = []
