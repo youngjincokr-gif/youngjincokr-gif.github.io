@@ -140,6 +140,11 @@ h1{font-size:26px;margin:4px 0;letter-spacing:-.02em} .sub{color:var(--text-seco
 .crumbs .lvl{font-size:11px;color:var(--text-secondary);border:1px solid var(--border);border-radius:999px;padding:1px 8px;margin-left:6px}
 .navrow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 .fgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .flabel{font-size:12px;color:var(--text-secondary)}
+.card.movecta{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1.5px solid var(--t-sale);background:var(--accent-soft)}
+.movecta h2{margin-bottom:4px}
+.movecta .desc{margin:0;max-width:680px}
+.movecta .movebtn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:10px;background:var(--t-sale);color:#fff;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+.movecta .movebtn:hover,.movecta .movebtn:focus-visible{filter:brightness(1.08);outline:none}
 .mapcard #kmap{width:100%;height:320px;border-radius:10px;overflow:hidden;background:var(--accent-soft)}
 .mapcard .mapmsg{display:flex;align-items:center;justify-content:center;height:100%;font-size:14px;color:var(--text-secondary);text-align:center;padding:16px}
 @media (max-width:640px){.mapcard #kmap{height:240px}}
@@ -475,7 +480,7 @@ function renderSlicer(host,rows){
   const all=scatterPts(rows,S.sc);const cnt={};all.forEach(p=>{const k=areaKey(p.a);cnt[k]=(cnt[k]||0)+1;});
   const keys=areaOptions(rows);
   host.innerHTML=`<button data-a="all" aria-pressed="${S.area==='all'}">전체<small>${all.length}건</small></button>`+keys.map(k=>`<button data-a="${k}" aria-pressed="${String(k)===S.area}" ${cnt[k]?'':'disabled'}>전용 ${k}㎡<small>${cnt[k]||0}건</small></button>`).join('');
-  host.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.area=b.dataset.a;renderSlicer(host,rows);renderScatter(document.getElementById('scatter'),rows);});
+  host.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.area=b.dataset.a;renderSlicer(host,rows);renderScatter(document.getElementById('scatter'),rows);renderMoveCta(rows);});
 }
 function renderScatter(host,rows){
   host.innerHTML='';
@@ -535,6 +540,24 @@ function renderAreaTable(host,rows){
     const last=[...s].sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0];
     h+=`<tr><td class="nm">전용 ${k}㎡</td><td class="num">${s.length||'-'}</td><td class="num">${won(median(s.map(x=>x[4])))}</td><td class="num">${last?`${won(last[4])} <span class="go">${last[0]}/${last[1]}</span>`:'-'}</td><td class="num">${j.length||'-'}</td><td class="num">${won(median(j.map(x=>x[4])))}</td><td class="num">${w.length||'-'}</td><td class="num">${w.length?won(median(w.map(x=>x[4])))+' / '+fmt(median(w.map(x=>x[5])))+'만':'-'}</td></tr>`;});
   host.innerHTML=h+'</tbody></table>';
+}
+
+/* ---------- leaf: 갈아타기 시뮬레이터 연결 ---------- */
+// 선택한 전용면적(없으면 전체)의 가장 최근 매매가를 목표가로 넘깁니다. 시뮬레이터가 같은 주소 형식(t·pt·apt·ar·d0)을 읽습니다.
+const SIM_URL='https://youngjincokr-gif.github.io/move-up-navigator/';
+function renderMoveCta(rows){
+  const host=document.getElementById('movecta');if(!host)return;
+  const gu=S.path[0],apt=S.path[2];
+  const sales=[...rows.s].sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
+  const ak=S.area!=='all'?+S.area:null;
+  let pool=ak!=null?sales.filter(x=>areaKey(x[2])===ak):sales;if(!pool.length)pool=sales;
+  const last=pool[0],pad=n=>String(n).padStart(2,'0');
+  const q=new URLSearchParams({src:'dash',t:'수원시 '+gu,apt});
+  let line;
+  if(last){const d=`${YR}.${pad(last[0])}.${pad(last[1])}`;q.set('pt',(last[4]/10000).toFixed(2));q.set('ar',String(+last[2]));q.set('d0',d);
+    line=`이 단지 최근 매매가 <b>${won(last[4])}</b>(전용 ${AL(LM(),last[2])} · ${d} 계약)을 목표가로 넣어 계산합니다.`;}
+  else line='올해 매매 거래가 없어 목표가는 시뮬레이터에서 직접 입력합니다.';
+  host.innerHTML=`<div><h2>${esc(apt)}로 갈아타면?</h2><p class="desc">${line} 지금 집을 팔고 이 단지로 옮길 때 자금이 되는지, 먼저 팔지 먼저 살지, 1년 기다리면 손해인지 확인해 보세요. 아래 ‘전용면적 선택’을 바꾸면 그 면적의 최근 매매가로 바뀝니다.</p></div><a class="movebtn" href="${SIM_URL}?${q}" target="_blank" rel="noopener">갈아타기 시뮬레이터에서 계산 ↗</a>`;
 }
 
 /* ---------- leaf: transactions ---------- */
@@ -698,6 +721,7 @@ function render(){
   }else{
     const areas=areaOptions(rows);
     v.innerHTML=`
+    <section class="card movecta" id="movecta"></section>
     <section class="card mapcard"><h2>${esc(name)} 위치</h2><p class="desc">${esc(S.path[0])} ${esc(S.path[1])} · 카카오지도입니다. 끌어서 옮기고, 휠이나 두 손가락으로 확대·축소할 수 있습니다.</p><div id="kmap"><div class="mapmsg">지도를 불러오는 중…</div></div></section>
     <section class="grid2">
       <div class="card"><h2>${esc(name)} 월별 거래건수</h2>
@@ -711,6 +735,7 @@ function render(){
     <section class="card"><h2>${LM()?'타입별 요약':'전용면적별 요약'}</h2><p class="desc">${LM()?'전용면적으로 타입을 구분했습니다(광개토부동산 정리 타입표 기준). 타입표에 없는 면적은 면적 그대로 표시합니다.':'면적은 소수점 아래를 버리고 묶었습니다(예: 84.97㎡ → 84㎡).'} 중위가는 올해 거래의 가운데 값입니다.</p><div class="tscroll" id="areaTbl"></div></section>
     <section class="card"><div class="cardhead"><div><h2>거래 내역</h2><p class="desc">최근 계약 순입니다. 실거래 신고 자료라 호수는 나오지 않습니다.</p></div>${segHTML('txSeg',TYPES,S.tx)}</div>
       <div class="tscroll scrollbox" id="tx"></div></section>`;
+    renderMoveCta(rows);
     renderMap(S.path);
     renderLine(document.getElementById('line'),mo);
     renderSlicer(document.getElementById('slicer'),rows);
