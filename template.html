@@ -199,6 +199,15 @@ table.hm{border-collapse:separate;border-spacing:2px;width:100%;font-size:12px;f
 .hm td.part{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(127,127,127,.35) 4px 5px)}
 .tx th{cursor:default}
 .empty{color:var(--text-secondary);font-size:13px;padding:16px 0}
+.txm{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.txm[hidden]{display:none}
+.txm .mbox{font-family:inherit;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);border-radius:12px;width:min(860px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.txm .mhd{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 10px}
+.txm .mhd h3{margin:0;font-size:17px}
+.txm .mhd .desc{margin:4px 0 0;font-size:12.5px;color:var(--text-secondary)}
+.txm .mx{margin-left:auto;font:inherit;font-size:22px;line-height:1;background:transparent;border:0;color:var(--text-secondary);cursor:pointer;padding:2px 6px}
+.txm .mbar{padding:0 18px 10px}
+.txm .mbd{overflow:auto;padding:0 18px 16px}
 #tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);
   box-shadow:0 6px 20px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12px;z-index:1000;opacity:0;transition:opacity .1s;max-width:280px}
 #tip .tr{display:flex;gap:14px;justify-content:space-between;align-items:center} #tip .tr span{display:inline-flex;gap:6px;align-items:center}
@@ -537,15 +546,15 @@ function renderAreaTable(host,rows){
     let h=`<table class="tm"><thead><tr><th>타입(전용면적)</th><th style="text-align:right">매매 건수</th><th style="text-align:right">매매 중위가</th><th style="text-align:right">최근 매매</th><th style="text-align:right">전세 건수</th><th style="text-align:right">전세 중위 보증금</th><th style="text-align:right">월세 건수</th><th style="text-align:right">월세 중위(보증금/월)</th></tr></thead><tbody>`;
     ks.forEach(k=>{const s=rows.s.filter(x=>kOf(x[2])===k),j=rows.r.filter(x=>kOf(x[2])===k&&x[6]===0),w=rows.r.filter(x=>kOf(x[2])===k&&x[6]===1);
       const last=[...s].sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0];
-      h+=`<tr><td class="nm">${lab(k)}</td><td class="num">${s.length||'-'}</td><td class="num">${won(median(s.map(x=>x[4])))}</td><td class="num">${last?`${won(last[4])} <span class="go">${last[0]}/${last[1]}</span>`:'-'}</td><td class="num">${j.length||'-'}</td><td class="num">${won(median(j.map(x=>x[4])))}</td><td class="num">${w.length||'-'}</td><td class="num">${w.length?won(median(w.map(x=>x[4])))+' / '+fmt(median(w.map(x=>x[5])))+'만':'-'}</td></tr>`;});
-    host.innerHTML=h+'</tbody></table>';return;
+      h+=`<tr class="click" tabindex="0" data-k="${esc(k)}" title="눌러서 이 타입의 거래 내역 전체 보기"><td class="nm">${lab(k)}</td><td class="num">${s.length||'-'}</td><td class="num">${won(median(s.map(x=>x[4])))}</td><td class="num">${last?`${won(last[4])} <span class="go">${last[0]}/${last[1]}</span>`:'-'}</td><td class="num">${j.length||'-'}</td><td class="num">${won(median(j.map(x=>x[4])))}</td><td class="num">${w.length||'-'}</td><td class="num">${w.length?won(median(w.map(x=>x[4])))+' / '+fmt(median(w.map(x=>x[5])))+'만':'-'}</td></tr>`;});
+    host.innerHTML=h+'</tbody></table>';bindAreaRows(host,rows,k=>x=>kOf(x[2])===k,k=>k[0]==='㎡'?`전용 ${+k.slice(1)}㎡`:`${k}타입 (전용 ${Object.keys(tm).find(a=>tm[a]===k)}㎡)`);return;
   }
   const ks=areaOptions(rows);
   let h=`<table class="tm"><thead><tr><th>전용면적</th><th style="text-align:right">매매 건수</th><th style="text-align:right">매매 중위가</th><th style="text-align:right">최근 매매</th><th style="text-align:right">전세 건수</th><th style="text-align:right">전세 중위 보증금</th><th style="text-align:right">월세 건수</th><th style="text-align:right">월세 중위(보증금/월)</th></tr></thead><tbody>`;
   ks.forEach(k=>{const s=rows.s.filter(x=>areaKey(x[2])===k),j=rows.r.filter(x=>areaKey(x[2])===k&&x[6]===0),w=rows.r.filter(x=>areaKey(x[2])===k&&x[6]===1);
     const last=[...s].sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0];
-    h+=`<tr><td class="nm">전용 ${k}㎡</td><td class="num">${s.length||'-'}</td><td class="num">${won(median(s.map(x=>x[4])))}</td><td class="num">${last?`${won(last[4])} <span class="go">${last[0]}/${last[1]}</span>`:'-'}</td><td class="num">${j.length||'-'}</td><td class="num">${won(median(j.map(x=>x[4])))}</td><td class="num">${w.length||'-'}</td><td class="num">${w.length?won(median(w.map(x=>x[4])))+' / '+fmt(median(w.map(x=>x[5])))+'만':'-'}</td></tr>`;});
-  host.innerHTML=h+'</tbody></table>';
+    h+=`<tr class="click" tabindex="0" data-k="${k}" title="눌러서 이 면적의 거래 내역 전체 보기"><td class="nm">전용 ${k}㎡</td><td class="num">${s.length||'-'}</td><td class="num">${won(median(s.map(x=>x[4])))}</td><td class="num">${last?`${won(last[4])} <span class="go">${last[0]}/${last[1]}</span>`:'-'}</td><td class="num">${j.length||'-'}</td><td class="num">${won(median(j.map(x=>x[4])))}</td><td class="num">${w.length||'-'}</td><td class="num">${w.length?won(median(w.map(x=>x[4])))+' / '+fmt(median(w.map(x=>x[5])))+'만':'-'}</td></tr>`;});
+  host.innerHTML=h+'</tbody></table>';bindAreaRows(host,rows,k=>x=>areaKey(x[2])===+k,k=>`전용 ${k}㎡대`);
 }
 
 /* ---------- leaf: 갈아타기 시뮬레이터 연결 ---------- */
@@ -566,9 +575,37 @@ function renderMoveCta(rows){
   host.innerHTML=`<div><h2>${esc(apt)}로 갈아타면?</h2><p class="desc">${line} 지금 집을 팔고 이 단지로 옮길 때 자금이 되는지, 먼저 팔지 먼저 살지, 1년 기다리면 손해인지 확인해 보세요. 아래 ‘전용면적 선택’을 바꾸면 그 면적의 최근 매매가로 바뀝니다.</p></div><a class="movebtn" href="${SIM_URL}?${q}" target="_blank" rel="noopener">갈아타기 시뮬레이터에서 계산 ↗</a>`;
 }
 
+/* ---------- 타입(면적)별 전체 거래 팝업 ---------- */
+// 요약표의 행을 누르면 그 타입(면적)의 올해 매매·전세·월세 거래를 모두 보여 줍니다.
+function bindAreaRows(host,rows,pred,label){
+  host.querySelectorAll('tr.click').forEach(tr=>{
+    const open=()=>{const f=pred(tr.dataset.k);openTxModal(label(tr.dataset.k),{s:rows.s.filter(f),r:rows.r.filter(f)});};
+    tr.onclick=open;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};
+  });
+}
+let TXM=null,TXM_BACK=null;
+function openTxModal(title,rows){
+  let m=document.getElementById('txm');
+  if(!m){m=document.createElement('div');m.id='txm';m.className='txm';m.hidden=true;
+    m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="txmT"><div class="mhd"><div><h3 id="txmT"></h3><p class="desc" id="txmD"></p></div><button class="mx" aria-label="닫기">×</button></div><div class="mbar" id="txmBar"></div><div class="mbd" id="txmB"></div></div>';
+    (document.querySelector('.viz-root')||document.body).appendChild(m);
+    m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.mx'))closeTxModal();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden)closeTxModal();});}
+  const n={"매매":rows.s.length,"전세":rows.r.filter(x=>x[6]===0).length,"월세":rows.r.filter(x=>x[6]===1).length};
+  const kinds=["매매","전세","월세"];let cur=kinds.find(k=>n[k])||"매매";
+  document.getElementById('txmT').textContent=`${S.path[2]} · ${title}`;
+  document.getElementById('txmD').textContent=`${YR}년 계약분 기준 · 매매 ${n["매매"]}건, 전세 ${n["전세"]}건, 월세 ${n["월세"]}건 (최근 계약순)`;
+  const draw=()=>{const bar=document.getElementById('txmBar');
+    bar.innerHTML=`<div class="seg">${kinds.map(k=>`<button data-v="${k}" aria-pressed="${k===cur}">${k} ${n[k]}</button>`).join('')}</div>`;
+    bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.v;draw();});
+    renderTx(document.getElementById('txmB'),rows,cur);};
+  draw();TXM_BACK=document.activeElement;m.hidden=false;document.body.style.overflow='hidden';m.querySelector('.mx').focus();
+}
+function closeTxModal(){const m=document.getElementById('txm');if(!m)return;m.hidden=true;document.body.style.overflow='';if(TXM_BACK&&TXM_BACK.focus)TXM_BACK.focus();}
+
 /* ---------- leaf: transactions ---------- */
-function renderTx(host,rows){
-  const t=S.tx;let list,head;
+function renderTx(host,rows,t=S.tx){
+  let list,head;
   if(t==="매매"){list=[...rows.s].sort((a,b)=>b[0]-a[0]||b[1]-a[1]);head='<th>계약일</th><th style="text-align:right">전용면적</th><th style="text-align:right">동</th><th style="text-align:right">층</th><th style="text-align:right">매매가</th><th style="text-align:right">전용 ㎡당</th>';}
   else{list=rows.r.filter(x=>x[6]===(t==="월세"?1:0)).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);head=`<th>계약일</th><th style="text-align:right">전용면적</th><th style="text-align:right">층</th><th style="text-align:right">보증금</th>${t==="월세"?'<th style="text-align:right">월세</th>':''}<th>계약구분</th><th>갱신요구권</th>`;}
   if(!list.length){host.innerHTML=`<p class="empty">올해 ${t} 거래가 없습니다.</p>`;return;}
@@ -738,7 +775,7 @@ function render(){
         <div class="flabel" style="margin-bottom:4px">전용면적 선택</div><div class="slicer" id="slicer"></div><p class="maxnote" id="maxnote"></p>
         <div id="scatter"></div></div>
     </section>
-    <section class="card"><h2>${LM()?'타입별 요약':'전용면적별 요약'}</h2><p class="desc">${LM()?'전용면적으로 타입을 구분했습니다(광개토부동산 정리 타입표 기준). 타입표에 없는 면적은 면적 그대로 표시합니다.':'면적은 소수점 아래를 버리고 묶었습니다(예: 84.97㎡ → 84㎡).'} 중위가는 올해 거래의 가운데 값입니다.</p><div class="tscroll" id="areaTbl"></div></section>
+    <section class="card"><h2>${LM()?'타입별 요약':'전용면적별 요약'}</h2><p class="desc">${LM()?'전용면적으로 타입을 구분했습니다(광개토부동산 정리 타입표 기준). 타입표에 없는 면적은 면적 그대로 표시합니다.':'면적은 소수점 아래를 버리고 묶었습니다(예: 84.97㎡ → 84㎡).'} 중위가는 올해 거래의 가운데 값입니다. 행을 누르면 그 타입(면적)의 거래 내역 전체를 볼 수 있습니다.</p><div class="tscroll" id="areaTbl"></div></section>
     <section class="card"><div class="cardhead"><div><h2>거래 내역</h2><p class="desc">최근 계약 순입니다. 실거래 신고 자료라 호수는 나오지 않습니다.</p></div>${segHTML('txSeg',TYPES,S.tx)}</div>
       <div class="tscroll scrollbox" id="tx"></div></section>`;
     renderMoveCta(rows);
