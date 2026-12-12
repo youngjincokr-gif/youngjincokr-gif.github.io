@@ -70,31 +70,45 @@ def shot(page, body, updated, path):
     page.screenshot(path=path, full_page=True)
 
 
+def window_of(meta):
+    """자료의 월 칸(1~12) → (연, 월). 최근 12개월 형식(meta.ym)과 예전 형식(그해 1~12월) 모두 읽습니다."""
+    if meta.get("ym"):
+        return [(int(s[:4]), int(s[5:7])) for s in meta["ym"]]
+    return [(meta["year"], m) for m in range(1, 13)]
+
+
+def period_label(meta):
+    w = window_of(meta)[:meta.get("months", 12)]
+    (y0, m0), (y1, m1) = w[0], w[-1]
+    return f"{y0}.{m0}~{y1}.{m1}" if y0 != y1 else f"{y0}년 {m0}~{m1}월"
+
+
 def fresh_week(data):
     """최근 7일 새로 등록된 거래(자동 갱신 기록). 없으면 최근 7일 계약 거래로 대신합니다."""
     meta, G = data["meta"], data["g"]
     if meta.get("fresh7"):
         return "new", [dict(reg=e[0], kind=e[1], gu=e[2], dong=e[3], apt=e[4], y=e[5], m=e[6], d=e[7],
                             a=e[8], f=e[9], v=e[10], p=e[11] or None, b=e[12] if len(e) > 12 else "") for e in meta["fresh7"]]
-    yr = meta["year"]
+    win = window_of(meta)
+    day_of = lambda x: dt.date(*win[x[0] - 1], x[1])
     rows = []
     for gu, ds in G.items():
         for dong, aps in ds.items():
             for apt, o in aps.items():
                 for x in o["s"]:
                     rows.append((gu, dong, apt, x))
-    last = max(dt.date(yr, x[0], x[1]) for *_, x in rows)
+    last = max(day_of(x) for *_, x in rows)
     start = last - dt.timedelta(days=6)
     out = []
     for gu, dong, apt, x in rows:
-        day = dt.date(yr, x[0], x[1])
+        day = day_of(x)
         if day < start:
             continue
-        cands = [y for y in G[gu][dong][apt]["s"] if int(y[2]) == int(x[2]) and dt.date(yr, y[0], y[1]) < day]
+        cands = [y for y in G[gu][dong][apt]["s"] if int(y[2]) == int(x[2]) and day_of(y) < day]
         p = max(cands, key=lambda y: (y[0], y[1])) if cands else None
-        out.append(dict(reg=None, kind=0, gu=gu, dong=dong, apt=apt, y=yr, m=x[0], d=x[1], a=x[2], f=x[3], v=x[4],
-                        p=[yr, p[0], p[1], p[2], p[3], p[4]] if p else None))
-    out.sort(key=lambda i: (i["m"], i["d"]))
+        out.append(dict(reg=None, kind=0, gu=gu, dong=dong, apt=apt, y=day.year, m=day.month, d=x[1], a=x[2], f=x[3], v=x[4],
+                        p=[*win[p[0] - 1], p[1], p[2], p[3], p[4]] if p else None))
+    out.sort(key=lambda i: (i["y"], i["m"], i["d"]))
     return "recent", out
 
 
@@ -111,8 +125,8 @@ def weekly_image(page, data, conf, mode, items, path):
         upd = dt.date.fromisoformat(meta["updated"])
         start, end = upd - dt.timedelta(days=6), upd
     else:               # 계약일 기준 7일: 실제 자료의 마지막 계약일에서 거꾸로
-        yr = meta["year"]
-        allday = [dt.date(yr, x[0], x[1]) for g in data["g"].values() for ds in g.values() for o in ds.values() for x in o["s"]]
+        win = window_of(meta)
+        allday = [dt.date(*win[x[0] - 1], x[1]) for g in data["g"].values() for ds in g.values() for o in ds.values() for x in o["s"]]
         end = max(allday) if allday else dt.date.fromisoformat(meta["updated"])
         start = end - dt.timedelta(days=6)
     period = f"{start.month}/{start.day}~{end.month}/{end.day}"
@@ -153,7 +167,7 @@ def bd(v):
     return "" if not v else (v if v.endswith("동") else v + "동")
 
 
-def scatter_svg(pts, M, color, label_fmt):
+def scatter_svg(pts, M, color, label_fmt, mlab=None):
     """pts: [(월, 일, 값, 라벨용 dict)] → 최고가 표시가 있는 산점도 SVG"""
     vals = [v for _, _, v, _ in pts]
     lo, hi = min(vals), max(vals)
@@ -171,7 +185,7 @@ def scatter_svg(pts, M, color, label_fmt):
         g.append(f'<line x1="{L}" x2="{W - 20}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="#ececea"/>'
                  f'<text x="{L - 10}" y="{Y(v) + 5:.1f}" text-anchor="end" font-size="15" fill="#666">{won(v)}</text>')
     for i in range(M):
-        g.append(f'<text x="{X(i + 1, 15):.1f}" y="{H - 10}" text-anchor="middle" font-size="16" fill="#666">{i + 1}월</text>')
+        g.append(f'<text x="{X(i + 1, 15):.1f}" y="{H - 10}" text-anchor="middle" font-size="16" fill="#666">{mlab(i) if mlab else f"{i + 1}월"}</text>')
     g.append(f'<line x1="{L}" x2="{W - 20}" y1="{Y(med):.1f}" y2="{Y(med):.1f}" stroke="#191919" stroke-dasharray="6 5" opacity=".5"/>'
              f'<rect x="{L + 4}" y="{Y(med) - 26:.1f}" width="{len("중위 " + won(med)) * 13 + 14}" height="22" rx="5" fill="#fff" fill-opacity=".9"/>'
              f'<text x="{L + 11}" y="{Y(med) - 10:.1f}" font-size="15" fill="#555">중위 {won(med)}</text>')
@@ -215,7 +229,13 @@ def danji_images(page, data, conf, prefix):
     if not o:
         print("단지를 찾지 못했습니다:", conf)
         return []
-    yr, M, name = meta["year"], meta["months"], conf["apt"]
+    M, name = meta["months"], conf["apt"]
+    win = window_of(meta)
+    per = period_label(meta)
+    # 축 라벨: 첫 칸과 1월에는 연도를 붙입니다(예: 26.1월)
+    mlab = lambda i: f"{win[i][0] % 100}.{win[i][1]}월" if i == 0 or win[i][1] == 1 else f"{win[i][1]}월"
+    md = lambda x: f"{win[x[0] - 1][1]}/{x[1]}"
+    ymd = lambda x: f"{win[x[0] - 1][0] % 100}.{win[x[0] - 1][1]:02d}.{x[1]:02d}"
     key = f'{conf["gu"]}|{conf["dong"]}|{conf["apt"]}'
     upd = meta["updated"]
     sale = o["s"]
@@ -251,10 +271,10 @@ def danji_images(page, data, conf, prefix):
             if v:
                 bars.append(f'<text x="{x + sw / 2:.1f}" y="{H - B - h - 5:.1f}" text-anchor="middle" font-size="13" fill="#333">{v}</text>')
         star = "*" if i + 1 == M and meta.get("full", M) < M else ""
-        bars.append(f'<text x="{L + i * bw + bw / 2:.1f}" y="{H - 14}" text-anchor="middle" font-size="16" fill="#666">{i + 1}월{star}</text>')
+        bars.append(f'<text x="{L + i * bw + bw / 2:.1f}" y="{H - 14}" text-anchor="middle" font-size="16" fill="#666">{mlab(i)}{star}</text>')
     svg = f'<svg width="{W}" height="{H}"><line x1="{L}" x2="{W}" y1="{H - B}" y2="{H - B}" stroke="#191919" stroke-width="1.5"/>{"".join(bars)}</svg>'
     legend = " &nbsp; ".join(f'<b style="color:{c}">■ {n} {sum(counts[k])}건</b>' for k, (n, _, c) in enumerate(series))
-    save("monthly", f'<span class="tag">{yr}년 실거래</span><h1>{esc(name)} 월별 거래건수</h1>'
+    save("monthly", f'<span class="tag">{per} 실거래</span><h1>{esc(name)} 월별 거래건수</h1>'
                     f'<div class="sub">{esc(conf["dong"])} · {legend}</div>{svg}'
                     '<p class="note">* 이번 달은 집계 중이며, 신고 기한(매매 30일·임대차 30일) 때문에 최근 1~2개월 건수는 이후 늘 수 있습니다.</p>')
 
@@ -263,9 +283,9 @@ def danji_images(page, data, conf, prefix):
     if a is not None:
         rows = [x for x in sale if int(x[2]) == a]
         svg, top, med = scatter_svg([(x[0], x[1], x[4], x) for x in rows], M, SALE,
-                                    lambda q: f"최고 {won(q[2])}원 · {q[0]}/{q[1]} · {(bd(q[3][5] if len(q[3]) > 5 else '') + ' ') if len(q[3]) > 5 and q[3][5] else ''}{q[3][3]}층")
-        save("price", f'<span class="tag">{yr}년 매매 실거래</span><h1>{esc(name)} 전용 {a}㎡ 매매가</h1>'
-                      f'<div class="sub">점 하나가 거래 1건 · 검은 테두리가 올해 최고가</div>'
+                                    lambda q: f"최고 {won(q[2])}원 · {md(q[3])} · {(bd(q[3][5] if len(q[3]) > 5 else '') + ' ') if len(q[3]) > 5 and q[3][5] else ''}{q[3][3]}층", mlab)
+        save("price", f'<span class="tag">{per} 매매 실거래</span><h1>{esc(name)} 전용 {a}㎡ 매매가</h1>'
+                      f'<div class="sub">점 하나가 거래 1건 · 검은 테두리가 기간 중 최고가</div>'
                       f'<div class="sum"><div><small>거래</small><b>{len(rows)}</b>건</div><div><small>최고가</small><b>{won(top[2])}</b></div>'
                       f'<div><small>중위가</small><b>{won(med)}</b></div></div>{svg}')
 
@@ -274,10 +294,10 @@ def danji_images(page, data, conf, prefix):
     if a is not None:
         rows = [x for x in jeon if int(x[2]) == a]
         svg, top, med = scatter_svg([(x[0], x[1], x[4], x) for x in rows], M, JEONSE,
-                                    lambda q: f"최고 {won(q[2])}원 · {q[0]}/{q[1]} · {q[3][3]}층")
+                                    lambda q: f"최고 {won(q[2])}원 · {md(q[3])} · {q[3][3]}층", mlab)
         new_n = sum(1 for x in rows if x[7] == 0)
         ren_n = sum(1 for x in rows if x[7] == 1)
-        save("jeonse-price", f'<span class="tag">{yr}년 전세 실거래</span><h1>{esc(name)} 전용 {a}㎡ 전세 보증금</h1>'
+        save("jeonse-price", f'<span class="tag">{per} 전세 실거래</span><h1>{esc(name)} 전용 {a}㎡ 전세 보증금</h1>'
                              f'<div class="sub">점 하나가 계약 1건 · 신규 {new_n}건 · 갱신 {ren_n}건</div>'
                              f'<div class="sum"><div><small>계약</small><b>{len(rows)}</b>건</div><div><small>최고 보증금</small><b>{won(top[2])}</b></div>'
                              f'<div><small>중위 보증금</small><b>{won(med)}</b></div></div>{svg}'
@@ -288,7 +308,7 @@ def danji_images(page, data, conf, prefix):
     # 4) 최근 매매 10건 (동 포함)
     if sale:
         recent = sorted(sale, key=lambda x: (x[0], x[1]), reverse=True)[:10]
-        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>{area_txt(key, x[2])}</td>'
+        rows = "".join(f'<tr><td>{ymd(x)}</td><td>{area_txt(key, x[2])}</td>'
                        f'<td class="r">{bd(x[5]) if len(x) > 5 and x[5] else "<span class=mut>등기 전 미공개</span>"}</td><td class="r">{x[3]}층</td>'
                        f'<td class="r"><span class="px">{won(x[4])}원</span></td></tr>' for x in recent)
         save("recent", f'<span class="tag">최근 매매 실거래</span><h1>{esc(name)} 최근 매매 10건</h1>'
@@ -300,7 +320,7 @@ def danji_images(page, data, conf, prefix):
     # 5) 최근 전세 10건
     if jeon:
         recent = sorted(jeon, key=lambda x: (x[0], x[1]), reverse=True)[:10]
-        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>{area_txt(key, x[2])}</td><td class="r">{x[3]}층</td>'
+        rows = "".join(f'<tr><td>{ymd(x)}</td><td>{area_txt(key, x[2])}</td><td class="r">{x[3]}층</td>'
                        f'<td class="r"><span class="px">{won(x[4])}원</span></td><td class="r">{ctype(x)}</td></tr>' for x in recent)
         save("jeonse-recent", f'<span class="tag">최근 전세 실거래</span><h1>{esc(name)} 최근 전세 10건</h1>'
                               f'<div class="sub">{esc(conf["dong"])} · 최근 계약 순</div>'
@@ -310,7 +330,7 @@ def danji_images(page, data, conf, prefix):
     # 6) 최근 월세(반전세) 10건
     if wol:
         recent = sorted(wol, key=lambda x: (x[0], x[1]), reverse=True)[:10]
-        rows = "".join(f'<tr><td>{yr % 100}.{x[0]:02d}.{x[1]:02d}</td><td>{area_txt(key, x[2])}</td><td class="r">{x[3]}층</td>'
+        rows = "".join(f'<tr><td>{ymd(x)}</td><td>{area_txt(key, x[2])}</td><td class="r">{x[3]}층</td>'
                        f'<td class="r"><span class="px">{won(x[4])}원 / {x[5]:,}만원</span></td><td class="r">{ctype(x)}</td></tr>' for x in recent)
         save("wolse-recent", f'<span class="tag">최근 월세 실거래</span><h1>{esc(name)} 최근 월세·반전세 10건</h1>'
                              f'<div class="sub">{esc(conf["dong"])} · 보증금 / 월세 · 최근 계약 순</div>'

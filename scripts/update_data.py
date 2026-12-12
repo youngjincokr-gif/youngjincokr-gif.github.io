@@ -112,17 +112,25 @@ def previous_snapshot():
         return None
 
 
-def deal_rows(G):
-    """(구, 동, 단지, 구분, 월, 일, 면적, 금액) 열쇠와 그 거래의 층 목록."""
+def window_of(meta):
+    """화면 자료의 월 칸(1~12) → (연, 월). 예전 형식(그해 1~12월)도 읽습니다."""
+    if meta.get("ym"):
+        return [(int(s[:4]), int(s[5:7])) for s in meta["ym"]]
+    y = meta.get("year", 0)
+    return [(y, m) for m in range(1, 13)]
+
+
+def deal_rows(G, win):
+    """(구, 동, 단지, 구분, 연, 월, 일, 면적, 금액) 열쇠와 그 거래의 층 목록. win: 월 칸 → (연, 월)."""
     rows = {}
     for gu, dongs in G.items():
         for dong, apts in dongs.items():
             for apt, o in apts.items():
                 for x in o["s"]:
-                    rows.setdefault((gu, dong, apt, 0, x[0], x[1], x[2], x[4]), []).append((x[3], x[5] if len(x) > 5 else ""))
+                    rows.setdefault((gu, dong, apt, 0, *win[x[0] - 1], x[1], x[2], x[4]), []).append((x[3], x[5] if len(x) > 5 else ""))
                 for x in o["r"]:
                     if x[6] == 0:  # 전세만
-                        rows.setdefault((gu, dong, apt, 1, x[0], x[1], x[2], x[4]), []).append((x[3], ""))
+                        rows.setdefault((gu, dong, apt, 1, *win[x[0] - 1], x[1], x[2], x[4]), []).append((x[3], ""))
     return rows
 
 
@@ -141,7 +149,15 @@ def main():
     key, rent_key = service_keys()
     now = datetime.now(KST)
     year, cur_month = now.year, now.month
-    months = [f"{year}{m:02d}" for m in range(1, cur_month + 1)]
+    # 최근 12개월(이번 달 포함). 화면 자료의 '월' 값은 이 12칸 중 몇 번째 달인지(1~12)입니다.
+    def shift(y, m, k):
+        i = y * 12 + (m - 1) + k
+        return i // 12, i % 12 + 1
+    win = [shift(year, cur_month, k) for k in range(-11, 1)]
+    slot = {ym: i + 1 for i, ym in enumerate(win)}
+    months = [f"{y}{m:02d}" for y, m in win]
+    # 그 앞 12개월: 직전 거래 비교에만 씁니다.
+    before = [f"{y}{m:02d}" for y, m in (shift(year, cur_month, k) for k in range(-23, -11))]
 
     # 어느 매매 API가 이 키로 열리는지 먼저 확인
     trade_url = None
@@ -187,50 +203,53 @@ def main():
                 if it.get("cdealType", "").upper() == "O":  # 해제(취소)된 거래 제외
                     n_cancel += 1
                     continue
-                m, d = int(it["dealMonth"]), int(it["dealDay"])
+                y, m, d = int(it.get("dealYear") or ymd[:4]), int(it["dealMonth"]), int(it["dealDay"])
+                if (y, m) not in slot:
+                    continue
                 dong, apt = it.get("umdNm", "기타"), it.get("aptNm", "이름없음")
                 # 6번째 값: 건물 동(소유권 이전등기를 마친 거래만 공개, 없으면 빈칸)
-                rec = [m, d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("dealAmount"), int),
+                rec = [slot[(y, m)], d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("dealAmount"), int),
                        (it.get("aptDong") or "").strip()]
                 node(gu, dong, apt)["s"].append(rec)
                 note_addr(gu, dong, apt, it)
-                add_hist(0, gu, dong, apt, year, *rec)
+                add_hist(0, gu, dong, apt, y, m, *rec[1:])
                 n_s += 1
-                sale_max = max(sale_max, f"{year}-{m:02d}-{d:02d}")
+                sale_max = max(sale_max, f"{y}-{m:02d}-{d:02d}")
             for it in fetch(RENT_URL, rent_key, lawd, ymd):
-                m, d = int(it["dealMonth"]), int(it["dealDay"])
+                y, m, d = int(it.get("dealYear") or ymd[:4]), int(it["dealMonth"]), int(it["dealDay"])
+                if (y, m) not in slot:
+                    continue
                 rent = num(it.get("monthlyRent"), int)
                 ctype = it.get("contractType", "")
                 dong, apt = it.get("umdNm", "기타"), it.get("aptNm", "이름없음")
-                rec = [m, d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("deposit"), int),
+                rec = [slot[(y, m)], d, round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("deposit"), int),
                        rent, 1 if rent > 0 else 0, {"신규": 0, "갱신": 1}.get(ctype, 2),
                        1 if it.get("useRRRight", "") == "사용" else 0]
                 node(gu, dong, apt)["r"].append(rec)
                 note_addr(gu, dong, apt, it)
                 if rent == 0:
-                    add_hist(1, gu, dong, apt, year, *rec[:5])
+                    add_hist(1, gu, dong, apt, y, m, *rec[1:5])
                 n_r += 1
-                rent_max = max(rent_max, f"{year}-{m:02d}-{d:02d}")
+                rent_max = max(rent_max, f"{y}-{m:02d}-{d:02d}")
             time.sleep(0.2)
         print(f"{gu}: 누적 매매 {n_s}건, 전월세 {n_r}건")
 
-    # 작년 거래도 받아 직전 거래 비교에만 씁니다(화면 집계에는 넣지 않음).
+    # 그 앞 12개월 거래도 받아 직전 거래 비교에만 씁니다(화면 집계에는 넣지 않음).
     for gu, lawd in LAWD.items():
-        for mm in range(1, 13):
-            ymd = f"{year - 1}{mm:02d}"
+        for ymd in before:
             try:
                 for it in fetch(trade_url, key, lawd, ymd):
                     if it.get("cdealType", "").upper() == "O":
                         continue
-                    add_hist(0, gu, it.get("umdNm", "기타"), it.get("aptNm", "이름없음"), year - 1, int(it["dealMonth"]), int(it["dealDay"]),
+                    add_hist(0, gu, it.get("umdNm", "기타"), it.get("aptNm", "이름없음"), int(it.get("dealYear") or ymd[:4]), int(it["dealMonth"]), int(it["dealDay"]),
                              round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("dealAmount"), int),
                              (it.get("aptDong") or "").strip())
                 for it in fetch(RENT_URL, rent_key, lawd, ymd):
                     if num(it.get("monthlyRent"), int) == 0:
-                        add_hist(1, gu, it.get("umdNm", "기타"), it.get("aptNm", "이름없음"), year - 1, int(it["dealMonth"]), int(it["dealDay"]),
+                        add_hist(1, gu, it.get("umdNm", "기타"), it.get("aptNm", "이름없음"), int(it.get("dealYear") or ymd[:4]), int(it["dealMonth"]), int(it["dealDay"]),
                                  round(num(it.get("excluUseAr")), 2), int(num(it.get("floor"))), num(it.get("deposit"), int))
             except ApiError as e:
-                print(f"[안내] 작년 {gu} {ymd} 자료를 받지 못했습니다(직전 거래 비교에만 영향): {e}")
+                print(f"[안내] 비교용 {gu} {ymd} 자료를 받지 못했습니다(직전 거래 비교에만 영향): {e}")
             time.sleep(0.2)
 
     if n_s + n_r == 0:
@@ -239,18 +258,18 @@ def main():
     # 새로 등록된 거래 = 오늘 받은 거래 - 어제 화면에 있던 거래
     prev = previous_snapshot()
     fresh, fresh_mode = None, None
-    if prev and prev.get("meta", {}).get("year") == year and set(prev["g"]) == set(G):
-        cur, old = deal_rows(G), deal_rows(prev["g"])
+    if prev and set(prev["g"]) == set(G):
+        cur, old = deal_rows(G, win), deal_rows(prev["g"], window_of(prev.get("meta", {})))
         new_keys = {k: len(v) - len(old.get(k, [])) for k, v in cur.items() if len(v) > len(old.get(k, []))}
-        if sum(new_keys.values()) <= 1500:   # 너무 많으면(연초·구 추가 등) 비교가 의미 없으므로 생략
+        if sum(new_keys.values()) <= 1500:   # 너무 많으면(구 추가 등) 비교가 의미 없으므로 생략
             fresh_mode = "new"
             fresh = []
-            for (gu, dong, apt, kind, m, d, area, price), cnt in new_keys.items():
-                me = (year, m, d)
+            for (gu, dong, apt, kind, y, m, d, area, price), cnt in new_keys.items():
+                me = (y, m, d)
                 cands = [h for h in hist.get((gu, dong, apt, kind, int(area)), []) if h[:3] < me]
                 p = max(cands, key=lambda h: h[:3]) if cands else None
-                for floor, bldg in cur[(gu, dong, apt, kind, m, d, area, price)][-cnt:]:
-                    fresh.append([kind, gu, dong, apt, year, m, d, area, floor, price, list(p) if p else 0, bldg])
+                for floor, bldg in cur[(gu, dong, apt, kind, y, m, d, area, price)][-cnt:]:
+                    fresh.append([kind, gu, dong, apt, y, m, d, area, floor, price, list(p) if p else 0, bldg])
     print("새로 등록된 거래:", "비교 생략" if fresh is None else f"{len(fresh)}건")
 
     # 단지 주소 저장(이전 기록과 합침)
@@ -277,8 +296,9 @@ def main():
 
     meta = {
         "year": year,
-        "months": cur_month,
-        "full": cur_month - 1,          # 이번 달은 진행 중이므로 완결 월에서 제외
+        "ym": [f"{y}-{m:02d}" for y, m in win],   # 월 칸 1~12가 가리키는 연-월(최근 12개월)
+        "months": 12,
+        "full": 11,                     # 이번 달은 진행 중이므로 완결 월에서 제외
         "saleMax": sale_max or "-",
         "rentMax": rent_max or "-",
         "nS": n_s, "nR": n_r, "nCancel": n_cancel,
