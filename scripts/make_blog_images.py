@@ -195,7 +195,11 @@ TYPES = {}   # blog_config.json 의 "types": {"구|동|단지": {"84.46": "A", .
 def area_txt(key, a):
     """전용면적 표시. 타입표가 있는 단지면 '전용 84.46㎡ (84A)'처럼 타입을 붙입니다."""
     tp = TYPES.get(key, {}).get(f"{float(a):.2f}")
-    return f"전용 {a}㎡" + (f" ({int(float(a))}{tp})" if tp else "")
+    if not tp:
+        return f"전용 {a}㎡"
+    # 'A'처럼 글자만 있으면 면적 앞자리를 붙이고(84A), '39A'처럼 숫자로 시작하면 그대로 씁니다.
+    label = tp if tp[0].isdigit() else f"{int(float(a))}{tp}"
+    return f"전용 {a}㎡ ({label})"
 
 
 def main_area(rows):
