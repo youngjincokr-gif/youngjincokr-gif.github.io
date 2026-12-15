@@ -71,7 +71,11 @@
 .mmnode.gu{font-weight:700;border-width:2px}
 .mmnode.on{background:var(--accent-soft);border-color:var(--t-sale);font-weight:700}
 .mmnode.root.on{background:#1a1a1a;color:#fff}
-.mmtog{font:inherit;font-size:11px;border:0;background:none;color:var(--text-secondary);cursor:pointer;padding:0 4px}
+.mmtog{font:inherit;font-size:12px;border:0;background:none;color:var(--text-secondary);cursor:pointer;padding:4px 6px;margin-left:-6px;border-radius:6px;min-width:24px;min-height:24px}
+.mmtog:hover{background:var(--grid);color:var(--text-primary)}
+.mmhead{display:flex;align-items:baseline;gap:8px}.mmhead h2{margin-right:auto}
+.mmfold{font:inherit;font-size:11.5px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);border-radius:999px;padding:2px 9px;cursor:pointer}
+.mmfold:hover{color:var(--text-primary);border-color:var(--text-primary)}
 .mmmore{font-size:11px;color:var(--text-secondary);padding-left:14px}
 /* guide */
 .guide{background:var(--surface-1);border:1px solid var(--border);border-left:4px solid var(--t-sale);border-radius:12px;padding:14px 18px;margin-bottom:16px}
@@ -270,7 +274,7 @@ footer{font-size:12px;color:var(--text-secondary);margin-top:8px;line-height:1.7
 <footer id="foot"></footer>
 </div>
 <aside class="mm" aria-label="데이터 마인드맵"><div class="panel">
-  <h2>데이터 마인드맵</h2><p class="hint">수원시 → 구 → 동 → 단지 구조입니다. 이름을 누르면 그 화면으로 이동하고, ▸를 누르면 하위 항목이 펼쳐집니다. 괄호 안은 최근 12개월 거래건수(매매+전세+월세)입니다.</p>
+  <div class="mmhead"><h2>데이터 마인드맵</h2><button class="mmfold" id="mmfold" type="button">모두 접기</button></div><p class="hint">수원시 → 구 → 동 → 단지 구조입니다. 이름을 누르면 그 화면으로 이동하고, ▸를 누르면 펼치고 ▾를 누르면 접힙니다. 괄호 안은 최근 12개월 거래건수(매매+전세+월세)입니다.</p>
   <div class="mmtree" id="mmtree"></div>
 </div></aside>
 </div><div id="tip"></div></div>
@@ -635,10 +639,14 @@ function segHTML(id,opts,cur){return `<div class="seg" id="${id}">${opts.map(o=>
 
 function defaultArea(path){if(path.length<3)return "all";const r=rowsOf(path);const c={};(r.s.length?r.s:r.r).forEach(x=>{const k=areaKey(x[2]);c[k]=(c[k]||0)+1;});const k=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];return k===undefined?"all":String(k);}
 const TOT={};(function(){const add=(k,n)=>TOT[k]=(TOT[k]||0)+n;for(const g in G)for(const d in G[g])for(const j in G[g][d]){const n=G[g][d][j].s.length+G[g][d][j].r.length;add('',n);add(g,n);add(g+'/'+d,n);add(g+'/'+d+'/'+j,n);}})();
-const OPEN=new Set(Object.keys(G));
+const OPEN=new Set(Object.keys(G));let MM_LAST=null;
 function renderMindmap(){
   const host=document.getElementById('mmtree');const P=S.path;
-  if(P.length>=1)OPEN.add(P[0]);if(P.length>=2)OPEN.add(P[0]+'/'+P[1]);
+  // 화면(경로)이 바뀔 때만 현재 위치를 자동으로 펼치고 그 위치로 스크롤합니다.
+  // ▸/▾를 눌러 다시 그릴 때는 펼침 상태와 스크롤을 건드리지 않아야 접기가 됩니다.
+  const pk=P.join('/'),moved=pk!==MM_LAST;MM_LAST=pk;
+  if(moved){if(P.length>=1)OPEN.add(P[0]);if(P.length>=2)OPEN.add(P[0]+'/'+P[1]);}
+  const keep=host.scrollTop;
   const isOn=k=>k===P.join('/');
   const node=(label,key,cls,count)=>`<button class="mmnode ${cls} ${isOn(key)?'on':''}" data-k="${esc(key)}" title="${esc(label)}"><span class="t">${esc(label)}</span><span class="c">${fmt(count)}</span></button>`;
   const sortK=(obj,pre)=>Object.keys(obj).sort((a,b)=>TOT[pre+b]-TOT[pre+a]);
@@ -653,8 +661,12 @@ function renderMindmap(){
   h+='</ul></li></ul>';
   host.innerHTML=h;
   host.querySelectorAll('.mmnode').forEach(b=>b.onclick=()=>{const k=b.dataset.k;go(k?k.split('/'):[]);});
-  host.querySelectorAll('.mmtog').forEach(b=>b.onclick=()=>{const k=b.dataset.t;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);renderMindmap();});
-  const cur=host.querySelector('.mmnode.on');if(cur&&P.length){const r=cur.getBoundingClientRect(),hr=host.getBoundingClientRect();if(r.top<hr.top||r.bottom>hr.bottom)host.scrollTop+=r.top-hr.top-hr.height/3;}
+  host.querySelectorAll('.mmtog').forEach(b=>b.onclick=()=>{const k=b.dataset.t;
+    if(OPEN.has(k)){OPEN.delete(k);for(const o of [...OPEN])if(o.startsWith(k+'/'))OPEN.delete(o);}else OPEN.add(k);
+    renderMindmap();const nb=host.querySelector(`.mmtog[data-t="${CSS.escape(k)}"]`);if(nb)nb.focus({preventScroll:true});});
+  const fold=document.getElementById('mmfold');if(fold)fold.onclick=()=>{OPEN.clear();host.scrollTop=0;renderMindmap();host.scrollTop=0;};
+  host.scrollTop=keep;
+  const cur=host.querySelector('.mmnode.on');if(moved&&cur&&P.length){const r=cur.getBoundingClientRect(),hr=host.getBoundingClientRect();if(r.top<hr.top||r.bottom>hr.bottom)host.scrollTop+=r.top-hr.top-hr.height/3;}
 }
 /* ---------- 새로 등록된 실거래 + 직전 거래 비교 ---------- */
 const F={t:"매매",gu:"전체",sort:"date",n:20,per:"today"};
