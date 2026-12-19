@@ -14,6 +14,7 @@
 | `blog/` | 매일 새로 만들어지는 블로그용 이미지. https://youngjincokr-gif.github.io/blog/ 에서 보고 내려받기 |
 | `data/fresh_log.json` | 날마다 새로 등록된 거래 기록(최근 35일, 주간 글용) |
 | `og-image.png` | 네이버 블로그 등에 링크를 붙였을 때 보이는 대표 이미지 |
+| `3d-house/` | 6411동 4층 3D 집 둘러보기 페이지(https://youngjincokr-gif.github.io/3d-house/), 링크 미리보기 이미지 `og-image.png`, 블로그용 캡처 `blog/` |
 | `.github/workflows/update.yml` | 매일 한국시간 오전 9시 17분쯤 위 스크립트를 실행하는 예약 작업  |
 
 ## 처음 한 번만 설정
