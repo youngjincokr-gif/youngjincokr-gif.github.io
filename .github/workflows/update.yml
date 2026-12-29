@@ -56,21 +56,45 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install -q requests
       - name: 실거래가 받아서 index.html 다시 만들기
+        id: fetch
         if: steps.check.outputs.run == 'true'
+        continue-on-error: true   # 실패 여부는 바로 아래 '실패 판정'에서 결정
         env:
           SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
           RENT_SERVICE_KEY: ${{ secrets.MOLIT_RENT_KEY }}   # 전월세 키가 다를 때만 등록 (없으면 위 키 사용)
         run: |
           .venv/bin/python scripts/update_data.py
           TZ=Asia/Seoul date +%Y-%m-%dT%H:%M:%S+09:00 > data/last_run.txt   # 성공 시각 기록
+      - name: 실패 판정 — 하루 넘게 갱신이 없을 때만 실패로 표시(알림 메일)
+        if: steps.check.outputs.run == 'true' && steps.fetch.outcome == 'failure'
+        run: |
+          python3 - <<'PY'
+          # 공공데이터포털 접속 장애 등으로 이번 회차만 실패한 경우에는 조용히 넘어가고
+          # 다음 회차(점검 실행 포함)가 다시 시도합니다.
+          # 마지막 성공이 24시간 이상 지났으면 실패로 끝내 GitHub 알림 메일이 오게 합니다.
+          import os, sys, datetime as dt
+          kst = dt.timezone(dt.timedelta(hours=9))
+          now = dt.datetime.now(kst)
+          last = None
+          if os.path.exists("data/last_run.txt"):
+              last = dt.datetime.fromisoformat(open("data/last_run.txt").read().strip())
+          hours = (now - last).total_seconds() / 3600 if last else 999
+          msg = f"마지막 성공 {last:%m-%d %H:%M} ({hours:.0f}시간 전)" if last else "마지막 성공 기록 없음"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"이번 회차 갱신 실패 · {msg}\n")
+          if hours >= 24:
+              print(f"::error::실거래 데이터가 하루 넘게 갱신되지 않았습니다. {msg}. 위 단계의 로그를 확인하세요.")
+              sys.exit(1)
+          print(f"::warning::이번 회차 갱신 실패(공공데이터포털 접속 문제 등). {msg}. 다음 회차에서 다시 시도합니다.")
+          PY
       - name: 단지 위치(좌표) 찾기 — 카카오 지도용
-        if: steps.check.outputs.run == 'true'
+        if: steps.check.outputs.run == 'true' && steps.fetch.outcome == 'success'
         continue-on-error: true   # 실패해도 대시보드 데이터는 저장
         env:
           KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
         run: .venv/bin/python scripts/geocode.py
       - name: 블로그용 이미지 만들기
-        if: steps.check.outputs.run == 'true'
+        if: steps.check.outputs.run == 'true' && steps.fetch.outcome == 'success'
         continue-on-error: true   # 이미지가 실패해도 대시보드 데이터는 저장
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum > /dev/null
@@ -78,7 +102,7 @@ jobs:
           .venv/bin/python -m playwright install --with-deps chromium > /dev/null
           .venv/bin/python scripts/make_blog_images.py
       - name: 바뀐 내용 저장(커밋)
-        if: steps.check.outputs.run == 'true'
+        if: steps.check.outputs.run == 'true' && steps.fetch.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
